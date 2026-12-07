@@ -52,6 +52,31 @@ button{cursor:pointer}
 .overview b{color:var(--ink-soft);font-weight:500;font-variant-numeric:tabular-nums}
 .overview .sep{color:var(--line)}
 
+/* ---------- monthly ledger ---------- */
+.ledger-toggle{
+  margin-top:16px;display:inline-flex;align-items:center;gap:7px;
+  font-family:var(--serif);font-size:12px;letter-spacing:.08em;color:var(--rose-deep);
+  background:none;border:0;padding:4px 0;
+}
+.ledger-toggle:hover{color:var(--ink)}
+.ledger-arrow{display:inline-block;transition:transform .28s var(--ease);font-size:10px}
+.ledger.open .ledger-arrow{transform:rotate(90deg)}
+.ledger-box{
+  max-height:0;overflow:hidden;transition:max-height .38s var(--ease),margin .38s var(--ease);
+}
+.ledger.open .ledger-box{max-height:900px;margin-top:12px}
+.ledger-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.ledger-table{width:100%;border-collapse:collapse;font-size:12px;min-width:520px}
+.ledger-table th,.ledger-table td{padding:10px 14px;text-align:right;border-bottom:1px solid var(--line-soft);font-variant-numeric:tabular-nums}
+.ledger-table th{font-family:var(--serif);font-weight:400;color:var(--faint);letter-spacing:.06em;background:#fbf9f7;position:sticky;top:0}
+.ledger-table th:first-child,.ledger-table td:first-child{text-align:left;font-family:var(--serif);color:var(--ink);letter-spacing:.04em}
+.ledger-table tr:last-child td{border-bottom:0}
+.ledger-table td.win{color:var(--rose-deep)}
+.ledger-table td.lose{color:var(--sage)}
+.ledger-table td.muted{color:var(--faint)}
+.ledger-table tfoot td{font-weight:500;background:#fbf9f7;border-top:1px solid var(--line);border-bottom:0}
+.ledger-note{font-size:11px;color:var(--faint);margin-top:8px;letter-spacing:.02em}
+
 /* ---------- toolbar ---------- */
 .toolbar{
   display:flex;align-items:center;gap:8px;flex-wrap:wrap;
@@ -228,6 +253,8 @@ button{cursor:pointer}
   .day-count{text-align:left;margin-top:18px}
   .day-count .n{font-size:42px}
   .overview{gap:2px 12px;font-size:11px}
+  .ledger-table{font-size:11px}
+  .ledger-table th,.ledger-table td{padding:8px 10px}
   .toolbar{gap:6px}
   .month-label{min-width:84px;font-size:15px}
   #search{width:calc(50% - 4px);min-width:0}
@@ -282,6 +309,10 @@ button{cursor:pointer}
     </div>
     <div class="overview" id="overview"></div>
     <div class="sync-state" id="syncState">正在读取云端…</div>
+    <div class="ledger" id="ledger">
+      <button class="ledger-toggle" id="ledgerToggle"><span class="ledger-arrow">&#9654;</span> 月度麻将账本</button>
+      <div class="ledger-box"><div class="ledger-scroll" id="ledgerScroll"></div><p class="ledger-note">西西 x ／ 咚咚 d · 正数为赢、负数为输 · 单位元</p></div>
+    </div>
   </header>
 
   <div class="toolbar">
@@ -463,8 +494,21 @@ button{cursor:pointer}
     });
     return s;
   }
-  function renderOverview(){
+  function renderLedger(){
     const s=stats();
+    const months=Object.keys(s.byMonth).sort();
+    const rows=months.map(mk=>{
+      const m=s.byMonth[mk];
+      if(!m.x&&!m.d)return'';
+      const p=mk.split('-');
+      const cell=n=>n===0?'<td class="muted">0</td>':'<td class="'+(n>0?'win':'lose')+'">'+(n>0?'+':'')+fmt(n)+'</td>';
+      return '<tr><td>'+p[0]+'年'+Number(p[1])+'月</td>'+cell(m.x)+cell(m.d)+cell(m.x+m.d)+'</tr>';
+    }).filter(Boolean).join('');
+    $('ledgerScroll').innerHTML='<table class="ledger-table"><thead><tr><th>月份</th><th>西西</th><th>咚咚</th><th>合计</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" style="text-align:center;color:var(--faint)">暂无麻将记录</td></tr>')+'</tbody><tfoot><tr><td>累计</td>'+cellHtml(s.x)+cellHtml(s.d)+cellHtml(s.x+s.d)+'</tr></tfoot></table>';
+  }
+  function cellHtml(n){return n===0?'<td class="muted">0</td>':'<td class="'+(n>0?'win':'lose')+'">'+(n>0?'+':'')+fmt(n)+'</td>'}
+  function renderOverview(){
+    const s=stats();renderLedger();
     const keys=Object.keys(data).sort();
     $('dayN').textContent=keys.length?dayNo(keys[keys.length-1]):0;
     const sign=n=>(n>0?'+':'')+fmt(n);
@@ -606,6 +650,7 @@ button{cursor:pointer}
     $('clearBtn').addEventListener('click',async()=>{if(!admin||!editDate)return;if(!confirm('清空 '+editDate+' 的记录？'))return;delete data[editDate];render();closeEditor();if(gh.token){await pushNow(true);toast(pending?'已清空本机，云端写入失败 —— 请点「推送到云端」':'已清空并同步 GitHub')}else{save();setPending(true);toast('已清空本机（未填 Token）')}});
     $('fColor').addEventListener('input',e=>$('fBg').value=e.target.value);
     $('fBg').addEventListener('input',e=>{if(/^#[0-9a-f]{6}$/i.test(e.target.value))$('fColor').value=e.target.value});
+    $('ledgerToggle').addEventListener('click',()=>$('ledger').classList.toggle('open'));
     $('syncBtn').addEventListener('click',()=>syncFromCloud(false));
     $('pushBtn').addEventListener('click',()=>pushNow(false));
     $('exportBtn').addEventListener('click',exportJSON);
