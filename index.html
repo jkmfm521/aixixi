@@ -102,6 +102,28 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
 .ledger-table td.muted{color:var(--faint)}
 .ledger-table tfoot td{font-weight:500;background:#fbf9f7;border-top:1px solid var(--line);border-bottom:0}
 .ledger-note{font-size:11px;color:var(--faint);margin-top:8px;letter-spacing:.02em}
+/* 月度汇总视图切换 */
+.ledger-tabs{display:flex;gap:5px;margin:0 0 12px}
+.ledger-tab{
+  font-family:var(--serif);font-size:12px;letter-spacing:.06em;padding:5px 14px;
+  border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--faint);
+  transition:all .22s var(--ease)
+}
+.ledger-tab:hover{color:var(--ink-soft);border-color:var(--rose)}
+.ledger-tab.on{background:var(--rose-wash);color:var(--rose-deep);border-color:var(--rose)}
+.ledger-panel{display:none}
+.ledger-panel.on{display:block}
+/* 图表 */
+.chart-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:16px 12px 10px}
+.chart-svg{display:block;width:100%;min-width:680px;height:auto}
+.chart-svg text{font-family:var(--sans)}
+.chart-svg .grid{stroke:var(--line-soft);stroke-width:1}
+.chart-svg .axis{stroke:var(--line);stroke-width:1}
+.chart-svg .lbl{font-size:11px;fill:var(--faint)}
+.chart-svg .val{font-size:10px;fill:var(--ink-soft)}
+.chart-legend{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:6px;font-size:11px;color:var(--ink-soft)}
+.chart-legend span{display:inline-flex;align-items:center;gap:6px}
+.chart-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
 
 /* ---------- theme switcher ---------- */
 .theme-switch{display:flex;gap:5px;align-items:center}
@@ -368,7 +390,17 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
     <div class="sync-state" id="syncState">正在读取云端…</div>
     <div class="ledger" id="ledger">
       <button class="ledger-toggle" id="ledgerToggle"><span class="ledger-arrow">&#9654;</span> 月度汇总</button>
-      <div class="ledger-box"><div class="ledger-scroll" id="ledgerScroll"></div><p class="ledger-note">时长单位小时 · 爱爱=粉底或正文/标签含爱爱 · 西西 x ／ 咚咚 d 输赢正数为赢、负数为输，单位元</p></div>
+      <div class="ledger-box">
+        <div class="ledger-tabs" id="ledgerTabs">
+          <button class="ledger-tab on" data-view="table">报表</button>
+          <button class="ledger-tab" data-view="trend">趋势图</button>
+          <button class="ledger-tab" data-view="bar">柱状图</button>
+        </div>
+        <div class="ledger-panel on" id="panelTable"><div class="ledger-scroll" id="ledgerScroll"></div></div>
+        <div class="ledger-panel" id="panelTrend"><div class="chart-wrap" id="chartTrend"></div></div>
+        <div class="ledger-panel" id="panelBar"><div class="chart-wrap" id="chartBar"></div></div>
+        <p class="ledger-note">时长单位小时 · 爱爱=粉底或正文/标签含爱爱 · 西西 x ／ 咚咚 d 输赢正数为赢、负数为输，单位元</p>
+      </div>
     </div>
   </header>
 
@@ -622,8 +654,58 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
     $('ledgerScroll').innerHTML='<table class="ledger-table"><thead><tr><th>月份</th><th>日记</th><th>相见</th><th>时长</th><th>麻将</th><th>爱爱</th><th>西西</th><th>咚咚</th><th>合计</th></tr></thead><tbody>'+(rows||'<tr><td colspan="9" style="text-align:center;color:var(--faint)">暂无记录</td></tr>')+'</tbody><tfoot><tr><td>累计</td>'+plain(s.records)+plain(s.meet)+plain(num(s.hours))+plain(s.mahjong)+plain(s.love)+cellHtml(s.x)+cellHtml(s.d)+cellHtml(s.x+s.d)+'</tr></tfoot></table>';
   }
   function cellHtml(n){return n===0?'<td class="muted">0</td>':'<td class="'+(n>0?'win':'lose')+'">'+(n>0?'+':'')+fmt(n)+'</td>'}
+
+  /* ---------- 月度图表（纯 SVG，跟随主题变量） ---------- */
+  const CHART_SERIES=[
+    {key:'meet',label:'相见',color:'var(--sage)'},
+    {key:'love',label:'爱爱',color:'var(--rose)'},
+    {key:'mahjong',label:'麻将',color:'var(--gold)'}
+  ];
+  function chartData(s){
+    const months=Object.keys(s.byMonth).sort();
+    return {months,series:CHART_SERIES.map(a=>({label:a.label,color:a.color,values:months.map(mk=>s.byMonth[mk][a.key]||0)}))};
+  }
+  function chartLegend(){
+    return '<div class="chart-legend">'+CHART_SERIES.map(a=>'<span><i style="background:'+a.color+'"></i>'+a.label+'</span>').join('')+'</div>';
+  }
+  function renderTrend(){
+    const s=stats(),{months,series}=chartData(s);
+    if(!months.length){$('chartTrend').innerHTML='<p style="text-align:center;color:var(--faint);font-size:12px">暂无数据</p>';return}
+    const W=720,H=300,L=44,R=16,T=26,B=40,pw=W-L-R,ph=H-T-B;
+    let max=0;series.forEach(a=>a.values.forEach(v=>{if(v>max)max=v}));max=Math.max(5,Math.ceil(max/5)*5);
+    const x=i=>L+(months.length===1?pw/2:pw*i/(months.length-1));
+    const y=v=>T+ph-(v/max)*ph;
+    let g='';
+    for(let t=0;t<=max;t+=max/5){const yy=y(t);g+='<line class="grid" x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'"/><text class="lbl" x="'+(L-8)+'" y="'+(yy+4)+'" text-anchor="end">'+t+'</text>'}
+    months.forEach((mk,i)=>{g+='<text class="lbl" x="'+x(i)+'" y="'+(H-B+18)+'" text-anchor="middle">'+Number(mk.slice(5))+'月</text>'});
+    series.forEach(a=>{
+      const pts=a.values.map((v,i)=>x(i)+','+y(v)).join(' ');
+      g+='<polyline points="'+pts+'" fill="none" stroke="'+a.color+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+      a.values.forEach((v,i)=>{g+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="3.4" fill="var(--card)" stroke="'+a.color+'" stroke-width="2"><title>'+Number(months[i].slice(5))+'月 '+a.label+' '+v+'</title></circle>'});
+    });
+    $('chartTrend').innerHTML='<svg class="chart-svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="月度趋势图">'+g+'</svg>'+chartLegend();
+  }
+  function renderBar(){
+    const s=stats(),{months,series}=chartData(s);
+    if(!months.length){$('chartBar').innerHTML='<p style="text-align:center;color:var(--faint);font-size:12px">暂无数据</p>';return}
+    const W=720,H=300,L=44,R=16,T=26,B=40,pw=W-L-R,ph=H-T-B;
+    let max=0;series.forEach(a=>a.values.forEach(v=>{if(v>max)max=v}));max=Math.max(5,Math.ceil(max/5)*5);
+    const y=v=>T+ph-(v/max)*ph;
+    const group=pw/months.length,barW=Math.min(20,(group-16)/series.length),gap=4;
+    let g='';
+    for(let t=0;t<=max;t+=max/5){const yy=y(t);g+='<line class="grid" x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'"/><text class="lbl" x="'+(L-8)+'" y="'+(yy+4)+'" text-anchor="end">'+t+'</text>'}
+    months.forEach((mk,i)=>{
+      const gx=L+group*i+group/2;
+      series.forEach((a,j)=>{
+        const v=a.values[i],bx=gx-(series.length*barW+(series.length-1)*gap)/2+j*(barW+gap),by=y(v),bh=T+ph-by;
+        g+='<rect x="'+bx+'" y="'+by+'" width="'+barW+'" height="'+Math.max(bh,1)+'" rx="3" fill="'+a.color+'"><title>'+Number(mk.slice(5))+'月 '+a.label+' '+v+'</title></rect>';
+      });
+      g+='<text class="lbl" x="'+gx+'" y="'+(H-B+18)+'" text-anchor="middle">'+Number(mk.slice(5))+'月</text>';
+    });
+    $('chartBar').innerHTML='<svg class="chart-svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="月度柱状图">'+g+'</svg>'+chartLegend();
+  }
   function renderOverview(){
-    const s=stats();renderLedger();
+    const s=stats();renderLedger();renderTrend();renderBar();
     const keys=Object.keys(data).sort();
     $('dayN').textContent=keys.length?dayNo(keys[keys.length-1]):0;
     $('overview').innerHTML=
@@ -811,6 +893,14 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
       $('newTagKey').value='';$('newTagLabel').value='';toast('已添加，记得点保存');
     });
     $('ledgerToggle').addEventListener('click',()=>$('ledger').classList.toggle('open'));
+    $('ledgerTabs').addEventListener('click',e=>{
+      const btn=e.target.closest('.ledger-tab');if(!btn)return;
+      const v=btn.dataset.view;
+      [].forEach.call($('ledgerTabs').querySelectorAll('.ledger-tab'),b=>b.classList.toggle('on',b===btn));
+      $('panelTable').classList.toggle('on',v==='table');
+      $('panelTrend').classList.toggle('on',v==='trend');
+      $('panelBar').classList.toggle('on',v==='bar');
+    });
     $('syncBtn').addEventListener('click',()=>syncFromCloud(false));
     $('pushBtn').addEventListener('click',()=>pushNow(false));
     $('exportBtn').addEventListener('click',exportJSON);
