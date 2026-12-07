@@ -353,6 +353,21 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
 .field.wide{grid-column:1/-1}
 .color-line{display:flex;gap:8px;align-items:center}
 .color-line input[type=color]{width:42px;height:34px;padding:2px;cursor:pointer}
+.color-line input[type=text]{width:130px;flex:0 1 auto;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:#fffdf9;font-size:12px;font-family:ui-monospace,monospace}
+.color-line .color-hint{font-size:10px;color:var(--faint);letter-spacing:.04em;white-space:nowrap}
+.swatches{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:9px}
+.swatches button{
+  width:26px;height:26px;border-radius:50%;border:1px solid var(--line);
+  cursor:pointer;padding:0;position:relative;flex:0 0 auto;
+  transition:transform .15s var(--ease),box-shadow .15s var(--ease);
+}
+.swatches button:hover{transform:scale(1.18)}
+.swatches button.on{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--rose)}
+.swatches button.none{background:#fff}
+.swatches button.none::after{
+  content:'';position:absolute;inset:3px;border-radius:50%;
+  background:linear-gradient(135deg,transparent 44%,#c98a8a 44%,#c98a8a 56%,transparent 56%);
+}
 .tag-picker{display:flex;flex-wrap:wrap;gap:6px}
 .tag-picker label{
   font-size:11px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;
@@ -585,7 +600,7 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
       <div class="field"><label for="fHours">相处时长（小时）</label><input type="number" id="fHours" step="0.1" min="0" placeholder="0"></div>
       <div class="field"><label for="fX">西西麻将输赢（赢正 / 输负）</label><input type="number" id="fX" step="1" placeholder="0"></div>
       <div class="field"><label for="fD">咚咚麻将输赢（赢正 / 输负）</label><input type="number" id="fD" step="1" placeholder="0"></div>
-      <div class="field"><label>背景色</label><div class="color-line"><input type="color" id="fColor" value="#ffffff"><input type="text" id="fBg" placeholder="#ffffff"></div></div>
+      <div class="field wide"><label>背景色</label><div class="swatches" id="bgSwatches"></div><div class="color-line"><input type="color" id="fColor" value="#ffffff"><input type="text" id="fBg" placeholder="#ffffff"><span class="color-hint">自定义</span></div></div>
       <div class="field wide"><label>标签</label><div class="tag-picker" id="tagPicker"></div></div>
     </div>
     <div class="e-actions">
@@ -1160,11 +1175,34 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
       '<div class="fact">咚咚输赢<b>'+((it.d!==undefined&&it.d!==null&&it.d!=='')?((it.d>0?'+':'')+fmt(it.d)+' 元'):'—')+'</b></div>';
     $('modal').classList.add('open');
   }
+  function usedColors(){
+    const cnt={};
+    Object.keys(data).forEach(k=>{const b=(data[k].bg||'').toLowerCase();if(/^#[0-9a-f]{6}$/i.test(b))cnt[b]=(cnt[b]||0)+1});
+    return Object.keys(cnt).map(c=>({c:c,n:cnt[c]})).sort((a,b)=>{if(b.n!==a.n)return b.n-a.n;return a.c<b.c?-1:1});
+  }
+  function updateSwatchSel(){
+    const cur=($('fBg').value.trim()||'#ffffff').toLowerCase();
+    $('bgSwatches').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.c===cur));
+  }
+  function renderBgSwatches(){
+    const cur=($('fBg').value.trim()||'#ffffff').toLowerCase();
+    const curNorm=/^#[0-9a-f]{6}$/i.test(cur)?cur:'#ffffff';
+    const list=usedColors().filter(u=>u.c!=='#ffffff');
+    if(curNorm!=='#ffffff'&&!list.some(u=>u.c===curNorm))list.unshift({c:curNorm,n:0});
+    const chip=u=>'<button type="button" data-c="'+u.c+'"'+(u.c===curNorm?' class="on"':'')+' style="background:'+u.c+'" title="'+(u.n?u.c+' · 用过 '+u.n+' 次':u.c+' · 本次')+'"></button>';
+    $('bgSwatches').innerHTML=
+      '<button type="button" data-c="#ffffff" class="none'+(curNorm==='#ffffff'?' on':'')+'" title="无背景"></button>'+
+      list.map(chip).join('');
+    $('bgSwatches').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{
+      $('fBg').value=b.dataset.c;$('fColor').value=b.dataset.c;updateSwatchSel();
+    }));
+  }
   function openEditor(k){
     editDate=k;const it=data[k]||{};
     $('editDate').textContent=k;$('fText').value=it.text||'';
     $('fHours').value=it.hours!=null?it.hours:'';$('fX').value=it.x!=null?it.x:'';$('fD').value=it.d!=null?it.d:'';
     const bg=it.bg||'#ffffff';$('fBg').value=bg;$('fColor').value=/^#[0-9a-f]{6}$/i.test(bg)?bg:'#ffffff';
+    renderBgSwatches();
     $('tagPicker').querySelectorAll('input').forEach(i=>i.checked=(it.tags||[]).indexOf(i.value)>-1);
     $('editor').classList.add('open');$('editor').scrollIntoView({behavior:'smooth',block:'nearest'});
   }
@@ -1313,8 +1351,8 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     $('closeEditor').addEventListener('click',closeEditor);$('cancelBtn').addEventListener('click',closeEditor);
     $('saveBtn').addEventListener('click',doSave);
     $('clearBtn').addEventListener('click',async()=>{if(!admin||!editDate)return;if(!confirm('清空 '+editDate+' 的记录？'))return;delete data[editDate];render();closeEditor();if(gh.token){await pushNow(true);toast(pending?'已清空本机，云端写入失败 —— 请点「推送到云端」':'已清空并同步 GitHub')}else{await persistLocal();setPending(true);toast('已加密清空本机（未填 Token）')}});
-    $('fColor').addEventListener('input',e=>$('fBg').value=e.target.value);
-    $('fBg').addEventListener('input',e=>{if(/^#[0-9a-f]{6}$/i.test(e.target.value))$('fColor').value=e.target.value});
+    $('fColor').addEventListener('input',e=>{$('fBg').value=e.target.value;updateSwatchSel()});
+    $('fBg').addEventListener('input',e=>{if(/^#[0-9a-f]{6}$/i.test(e.target.value))$('fColor').value=e.target.value;updateSwatchSel()});
     document.querySelectorAll('.theme-dot').forEach(b=>b.addEventListener('click',()=>applyTheme(b.dataset.t)));
     $('tagManageBtn').addEventListener('click',openTagMgr);
     $('tagmgrClose').addEventListener('click',closeTagMgr);
