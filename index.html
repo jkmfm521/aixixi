@@ -121,9 +121,45 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
 .chart-svg .axis{stroke:var(--line);stroke-width:1}
 .chart-svg .lbl{font-size:11px;fill:var(--faint)}
 .chart-svg .val{font-size:10px;fill:var(--ink-soft)}
-.chart-legend{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:6px;font-size:11px;color:var(--ink-soft)}
-.chart-legend span{display:inline-flex;align-items:center;gap:6px}
-.chart-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.chart-legend{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.chart-legend button{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-soft);border:1px solid transparent;background:transparent;padding:3px 10px;border-radius:999px;transition:all .2s var(--ease)}
+.chart-legend button:hover{background:var(--line-soft);color:var(--ink)}
+.chart-legend button.off{opacity:.35}
+.chart-legend i{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+/* 悬浮提示框 */
+.chart-tip{
+  position:fixed;z-index:80;pointer-events:none;opacity:0;transform:translateY(4px);
+  transition:opacity .16s var(--ease),transform .16s var(--ease);
+  background:var(--card);border:1px solid var(--line);border-radius:11px;
+  box-shadow:0 10px 34px rgba(0,0,0,.14);
+  padding:11px 14px;min-width:190px;color:var(--ink);font-size:11px;line-height:1.7;
+}
+.chart-tip.on{opacity:1;transform:translateY(0)}
+.chart-tip .tip-h{font-family:var(--serif);font-size:13px;color:var(--ink);border-bottom:1px solid var(--line-soft);padding-bottom:5px;margin-bottom:4px}
+.chart-tip .tip-sub{color:var(--faint);font-size:10px}
+.chart-tip .tip-row{display:flex;justify-content:space-between;gap:18px}
+.chart-tip .tip-row b{font-weight:500;font-variant-numeric:tabular-nums}
+.chart-tip .sw{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:6px}
+.chart-tip .tip-money{border-top:1px solid var(--line-soft);margin-top:5px;padding-top:5px;color:var(--ink-soft)}
+.chart-tip .win{color:var(--rose-deep)}
+.chart-tip .lose{color:var(--sage)}
+/* 交互高亮 */
+.chart-svg .crosshair{stroke:var(--rose);stroke-width:1;stroke-dasharray:4 4;opacity:0;transition:opacity .16s}
+.chart-svg .crosshair.on{opacity:.55}
+.chart-svg circle.pt{transition:r .15s,stroke-width .15s}
+.chart-svg circle.pt.hot{r:6;stroke-width:3}
+.chart-svg rect.bar{transition:opacity .16s}
+.chart-svg.dimmed rect.bar:not(.hot){opacity:.3}
+.chart-svg .hit{fill:transparent;cursor:pointer}
+.chart-svg .hit:hover{fill:var(--rose-wash);opacity:.3}
+/* 入场动画 */
+.chart-svg.animate .line{stroke-dasharray:2400;stroke-dashoffset:2400;animation:drawline 1s var(--ease) forwards}
+.chart-svg.animate .bar{animation:growbar .55s var(--ease) backwards}
+@keyframes drawline{to{stroke-dashoffset:0}}
+@keyframes growbar{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.chart-svg.animate .line,.chart-svg.animate .bar{animation:none;stroke-dashoffset:0}}
+/* 图形与报表联动高亮 */
+.ledger-table tbody tr.hl td{background:var(--rose-wash)}
 
 /* ---------- theme switcher ---------- */
 .theme-switch{display:flex;gap:5px;align-items:center}
@@ -661,48 +697,113 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
     {key:'love',label:'爱爱',color:'var(--rose)'},
     {key:'mahjong',label:'麻将',color:'var(--gold)'}
   ];
+  const chartHidden={};
+  let chartTipEl=null;
+  function ensureTip(){
+    if(!chartTipEl){chartTipEl=document.createElement('div');chartTipEl.className='chart-tip';document.body.appendChild(chartTipEl)}
+    return chartTipEl;
+  }
+  function hideTip(){if(chartTipEl)chartTipEl.classList.remove('on')}
   function chartData(s){
     const months=Object.keys(s.byMonth).sort();
-    return {months,series:CHART_SERIES.map(a=>({label:a.label,color:a.color,values:months.map(mk=>s.byMonth[mk][a.key]||0)}))};
+    return {months,series:CHART_SERIES.map(a=>({key:a.key,label:a.label,color:a.color,values:months.map(mk=>s.byMonth[mk][a.key]||0)}))};
   }
   function chartLegend(){
-    return '<div class="chart-legend">'+CHART_SERIES.map(a=>'<span><i style="background:'+a.color+'"></i>'+a.label+'</span>').join('')+'</div>';
+    return '<div class="chart-legend">'+CHART_SERIES.map(a=>'<button type="button" data-key="'+a.key+'" class="'+(chartHidden[a.key]?'off':'')+'" title="点击隐藏/显示'+a.label+'"><i style="background:'+(chartHidden[a.key]?'var(--faint)':a.color)+'"></i>'+a.label+'</button>').join('')+'</div>';
+  }
+  /* 悬浮提示：显示该月完整统计 */
+  function tipHtml(s,mk){
+    const m=s.byMonth[mk]||{},p=mk.split('-');
+    const sign=n=>(n>0?'+':'')+fmt(n);
+    const money=n=>n===0?'<span style="color:var(--faint)">0</span>':'<span class="'+(n>0?'win':'lose')+'">'+sign(n)+'</span>';
+    return '<div class="tip-h">'+p[0]+'年'+Number(p[1])+'月</div>'+
+      '<div class="tip-sub">日记 '+m.days+' 篇 · 时长 '+fmt(num(m.hours||0))+' 小时</div>'+
+      CHART_SERIES.map(a=>'<div class="tip-row"><span><i class="sw" style="background:'+a.color+'"></i>'+a.label+'</span><b>'+(m[a.key]||0)+'</b></div>').join('')+
+      '<div class="tip-money"><div class="tip-row"><span>西西</span><b>'+money(m.x||0)+'</b></div>'+
+      '<div class="tip-row"><span>咚咚</span><b>'+money(m.d||0)+'</b></div>'+
+      '<div class="tip-row"><span>合计</span><b>'+money((m.x||0)+(m.d||0))+'</b></div></div>'+
+      '<div class="tip-sub" style="margin-top:5px">点击查看当月报表</div>';
+  }
+  function positionTip(e){
+    const t=chartTipEl,pad=14,w=t.offsetWidth||200,h=t.offsetHeight||160;
+    let x=e.clientX+pad,y=e.clientY+pad;
+    if(x+w>window.innerWidth-8)x=e.clientX-w-pad;
+    if(y+h>window.innerHeight-8)y=e.clientY-h-pad;
+    t.style.left=Math.max(8,x)+'px';t.style.top=Math.max(8,y)+'px';
+  }
+  function jumpToMonth(mk){
+    hideTip();
+    [].forEach.call($('ledgerTabs').querySelectorAll('.ledger-tab'),b=>b.classList.toggle('on',b.dataset.view==='table'));
+    $('panelTable').classList.add('on');$('panelTrend').classList.remove('on');$('panelBar').classList.remove('on');
+    const months=Object.keys(stats().byMonth).sort(),idx=months.indexOf(mk);
+    const rows=$('ledgerScroll').querySelectorAll('tbody tr');
+    [].forEach.call(rows,(r,i)=>r.classList.toggle('hl',i===idx));
+    if(rows[idx])rows[idx].scrollIntoView({block:'center',behavior:'smooth'});
+  }
+  function bindChart(host,months,type){
+    const svg=host.querySelector('svg');if(!svg)return;
+    const s=stats();
+    function idxOf(e){const hit=e.target&&e.target.closest?e.target.closest('.hit'):null;return hit?Number(hit.getAttribute('data-mi')):-1}
+    function show(e){
+      const i=idxOf(e);if(i<0){hide();return}
+      const tip=ensureTip();tip.innerHTML=tipHtml(s,months[i]);tip.classList.add('on');positionTip(e);
+      const ch=svg.querySelector('.crosshair');
+      if(ch){ch.setAttribute('x1',e.target.getAttribute('data-cx'));ch.setAttribute('x2',e.target.getAttribute('data-cx'));ch.classList.add('on')}
+      [].forEach.call(svg.querySelectorAll('[data-mi]'),el=>{if(!el.classList.contains('hit'))el.classList.toggle('hot',Number(el.getAttribute('data-mi'))===i)});
+      if(type==='bar')svg.classList.add('dimmed');
+    }
+    function hide(){
+      hideTip();const ch=svg.querySelector('.crosshair');if(ch)ch.classList.remove('on');
+      [].forEach.call(svg.querySelectorAll('.hot'),el=>el.classList.remove('hot'));svg.classList.remove('dimmed');
+    }
+    svg.addEventListener('pointermove',show);
+    svg.addEventListener('pointerleave',hide);
+    svg.addEventListener('click',e=>{const i=idxOf(e);if(i>=0)jumpToMonth(months[i])});
   }
   function renderTrend(){
     const s=stats(),{months,series}=chartData(s);
     if(!months.length){$('chartTrend').innerHTML='<p style="text-align:center;color:var(--faint);font-size:12px">暂无数据</p>';return}
     const W=720,H=300,L=44,R=16,T=26,B=40,pw=W-L-R,ph=H-T-B;
-    let max=0;series.forEach(a=>a.values.forEach(v=>{if(v>max)max=v}));max=Math.max(5,Math.ceil(max/5)*5);
+    const vis=series.filter(a=>!chartHidden[a.key]);
+    let max=0;vis.forEach(a=>a.values.forEach(v=>{if(v>max)max=v}));max=Math.max(5,Math.ceil(max/5)*5);
     const x=i=>L+(months.length===1?pw/2:pw*i/(months.length-1));
     const y=v=>T+ph-(v/max)*ph;
     let g='';
     for(let t=0;t<=max;t+=max/5){const yy=y(t);g+='<line class="grid" x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'"/><text class="lbl" x="'+(L-8)+'" y="'+(yy+4)+'" text-anchor="end">'+t+'</text>'}
     months.forEach((mk,i)=>{g+='<text class="lbl" x="'+x(i)+'" y="'+(H-B+18)+'" text-anchor="middle">'+Number(mk.slice(5))+'月</text>'});
-    series.forEach(a=>{
+    vis.forEach(a=>{
       const pts=a.values.map((v,i)=>x(i)+','+y(v)).join(' ');
-      g+='<polyline points="'+pts+'" fill="none" stroke="'+a.color+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
-      a.values.forEach((v,i)=>{g+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="3.4" fill="var(--card)" stroke="'+a.color+'" stroke-width="2"><title>'+Number(months[i].slice(5))+'月 '+a.label+' '+v+'</title></circle>'});
+      g+='<polyline class="line" points="'+pts+'" fill="none" stroke="'+a.color+'" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+      a.values.forEach((v,i)=>{g+='<circle class="pt" data-mi="'+i+'" cx="'+x(i)+'" cy="'+y(v)+'" r="3.4" fill="var(--card)" stroke="'+a.color+'" stroke-width="2"/>'});
     });
-    $('chartTrend').innerHTML='<svg class="chart-svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="月度趋势图">'+g+'</svg>'+chartLegend();
+    g+='<line class="crosshair" x1="0" y1="'+T+'" x2="0" y2="'+(T+ph)+'"/>';
+    const step=months.length>1?pw/(months.length-1):pw;
+    months.forEach((mk,i)=>{const hx=Math.max(L,x(i)-step/2),hx2=Math.min(W-R,x(i)+step/2);g+='<rect class="hit" data-mi="'+i+'" data-cx="'+x(i)+'" x="'+hx+'" y="'+T+'" width="'+(hx2-hx)+'" height="'+ph+'"/>'});
+    $('chartTrend').innerHTML='<svg class="chart-svg animate" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="月度趋势图">'+g+'</svg>'+chartLegend();
+    bindChart($('chartTrend'),months,'trend');
   }
   function renderBar(){
     const s=stats(),{months,series}=chartData(s);
     if(!months.length){$('chartBar').innerHTML='<p style="text-align:center;color:var(--faint);font-size:12px">暂无数据</p>';return}
     const W=720,H=300,L=44,R=16,T=26,B=40,pw=W-L-R,ph=H-T-B;
-    let max=0;series.forEach(a=>a.values.forEach(v=>{if(v>max)max=v}));max=Math.max(5,Math.ceil(max/5)*5);
+    const vis=series.filter(a=>!chartHidden[a.key]);
+    let max=0;vis.forEach(a=>a.values.forEach(v=>{if(v>max)max=v}));max=Math.max(5,Math.ceil(max/5)*5);
     const y=v=>T+ph-(v/max)*ph;
-    const group=pw/months.length,barW=Math.min(20,(group-16)/series.length),gap=4;
+    const group=pw/months.length,barW=Math.min(20,(group-16)/Math.max(vis.length,1)),gap=4;
     let g='';
     for(let t=0;t<=max;t+=max/5){const yy=y(t);g+='<line class="grid" x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'"/><text class="lbl" x="'+(L-8)+'" y="'+(yy+4)+'" text-anchor="end">'+t+'</text>'}
     months.forEach((mk,i)=>{
       const gx=L+group*i+group/2;
-      series.forEach((a,j)=>{
-        const v=a.values[i],bx=gx-(series.length*barW+(series.length-1)*gap)/2+j*(barW+gap),by=y(v),bh=T+ph-by;
-        g+='<rect x="'+bx+'" y="'+by+'" width="'+barW+'" height="'+Math.max(bh,1)+'" rx="3" fill="'+a.color+'"><title>'+Number(mk.slice(5))+'月 '+a.label+' '+v+'</title></rect>';
+      vis.forEach((a,j)=>{
+        const v=a.values[i],bx=gx-(vis.length*barW+(vis.length-1)*gap)/2+j*(barW+gap),by=y(v),bh=T+ph-by;
+        g+='<rect class="bar" data-mi="'+i+'" x="'+bx+'" y="'+by+'" width="'+barW+'" height="'+Math.max(bh,1)+'" rx="3" fill="'+a.color+'"/>';
       });
       g+='<text class="lbl" x="'+gx+'" y="'+(H-B+18)+'" text-anchor="middle">'+Number(mk.slice(5))+'月</text>';
     });
-    $('chartBar').innerHTML='<svg class="chart-svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="月度柱状图">'+g+'</svg>'+chartLegend();
+    g+='<line class="crosshair" x1="0" y1="'+T+'" x2="0" y2="'+(T+ph)+'"/>';
+    months.forEach((mk,i)=>{g+='<rect class="hit" data-mi="'+i+'" data-cx="'+(L+group*i+group/2)+'" x="'+(L+group*i)+'" y="'+T+'" width="'+group+'" height="'+ph+'"/>'});
+    $('chartBar').innerHTML='<svg class="chart-svg animate" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid meet" role="img" aria-label="月度柱状图">'+g+'</svg>'+chartLegend();
+    bindChart($('chartBar'),months,'bar');
   }
   function renderOverview(){
     const s=stats();renderLedger();renderTrend();renderBar();
@@ -892,15 +993,21 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
       TAGS[k]={label:l,color:c};renderTagMgr();
       $('newTagKey').value='';$('newTagLabel').value='';toast('已添加，记得点保存');
     });
-    $('ledgerToggle').addEventListener('click',()=>$('ledger').classList.toggle('open'));
+    $('ledgerToggle').addEventListener('click',()=>{$('ledger').classList.toggle('open');hideTip()});
     $('ledgerTabs').addEventListener('click',e=>{
       const btn=e.target.closest('.ledger-tab');if(!btn)return;
+      hideTip();
       const v=btn.dataset.view;
       [].forEach.call($('ledgerTabs').querySelectorAll('.ledger-tab'),b=>b.classList.toggle('on',b===btn));
       $('panelTable').classList.toggle('on',v==='table');
       $('panelTrend').classList.toggle('on',v==='trend');
       $('panelBar').classList.toggle('on',v==='bar');
     });
+    ['chartTrend','chartBar'].forEach(id=>$(id).addEventListener('click',e=>{
+      const btn=e.target.closest('.chart-legend button');if(!btn)return;
+      const k=btn.dataset.key;chartHidden[k]=!chartHidden[k];renderTrend();renderBar();
+    }));
+    window.addEventListener('scroll',hideTip,{passive:true});
     $('syncBtn').addEventListener('click',()=>syncFromCloud(false));
     $('pushBtn').addEventListener('click',()=>pushNow(false));
     $('exportBtn').addEventListener('click',exportJSON);
