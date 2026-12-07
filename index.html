@@ -401,6 +401,40 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
 .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);background:var(--ink);color:#fff;font-size:12px;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:all .3s var(--ease);z-index:300}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
+/* ---------- 解锁页 ---------- */
+.unlock{
+  position:fixed;inset:0;z-index:400;display:grid;place-items:center;padding:24px;
+  background:var(--paper);background-image:url('paper-bg.webp');background-size:cover;background-position:center;
+}
+.unlock::before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.82))}
+html[data-theme="night"] .unlock::before{background:linear-gradient(180deg,rgba(20,21,24,.86),rgba(20,21,24,.96))}
+html[data-theme="ivory"] .unlock::before{background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(255,255,255,.9))}
+html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba(244,236,220,.5),rgba(244,236,220,.82))}
+.unlock>*{position:relative}
+.unlock-box{
+  width:min(420px,100%);text-align:center;background:var(--card);border:1px solid var(--line);
+  border-radius:18px;padding:42px 34px 36px;box-shadow:0 22px 70px rgba(0,0,0,.1);
+  animation:pop .5s var(--ease) both;
+}
+.unlock-eyebrow{font-family:var(--serif);font-size:11px;letter-spacing:.32em;color:var(--rose)}
+.unlock h2{font-family:var(--serif);font-size:23px;font-weight:400;line-height:1.8;margin:16px 0 8px}
+.unlock h2 span{color:var(--rose-deep)}
+.unlock-verse{font-family:var(--serif);font-size:12px;color:var(--faint);line-height:1.9;margin-bottom:26px}
+.unlock input{
+  width:100%;border:1px solid var(--line);background:var(--paper);border-radius:10px;
+  padding:12px 14px;font-size:14px;outline:none;text-align:center;letter-spacing:.12em;
+}
+.unlock input:focus{border-color:var(--rose)}
+.unlock button{
+  width:100%;margin-top:12px;padding:12px;border:0;border-radius:10px;
+  background:var(--rose);color:#fff;font-family:var(--serif);font-size:14px;letter-spacing:.2em;
+  transition:opacity .2s;
+}
+.unlock button:hover{opacity:.88}
+.unlock button:disabled{opacity:.5;cursor:wait}
+.unlock-err{min-height:20px;margin-top:12px;font-size:11px;color:var(--rose-deep)}
+.unlock-foot{margin-top:22px;font-size:11px;color:var(--faint);line-height:1.8}
+
 @keyframes rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
@@ -595,8 +629,7 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
 </div></div>
 
 <div class="auth" id="auth"><div class="auth-box">
-  <h3>管理模式</h3><p>输入密码后可编辑日记，改动直接写回 GitHub</p>
-  <input type="password" id="pwd" placeholder="密码" autocomplete="off">
+  <h3>云端设置</h3><p>解锁后即为管理模式，可直接编辑；填入 Token 才能写回 GitHub</p>
   <div class="gh-set">
     <label>GitHub 仓库（owner/repo）<input id="ghRepo" placeholder="jkmfm521/aixixi" autocomplete="off"></label>
     <label>GitHub Token<input type="password" id="ghToken" placeholder="只保存在本机浏览器" autocomplete="off"></label>
@@ -605,13 +638,23 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
   <div class="auth-actions"><button class="btn primary" id="authOk">进入</button><button class="btn" id="authCancel">取消</button></div>
 </div></div>
 
+<div class="unlock" id="unlock"><div class="unlock-box">
+  <div class="unlock-eyebrow">相思录 · 私藏</div>
+  <h2>满腔情意皆克制<br><span>半世相思只自知</span></h2>
+  <p class="unlock-verse">这里锁着我们的日子<br>请输入密码，才能翻开</p>
+  <input type="password" id="unlockPwd" placeholder="密码" autocomplete="off" autofocus>
+  <button id="unlockBtn">翻 开</button>
+  <div class="unlock-err" id="unlockErr"></div>
+  <div class="unlock-foot">日记内容已加密存储<br>密码只用于本机解密，不会上传</div>
+</div></div>
+
 <div class="toast" id="toast"></div>
 
 <script src="data.js"></script>
 <script>
 (function(){
   'use strict';
-  const ADMIN_PWD='aixixi', STORE_KEY='rili_diary_v1', GH_KEY='rili_gh_v1', PENDING_KEY='rili_pending_v1', START='2026-02-24';
+  const STORE_KEY='rili_enc_v1', LEGACY_KEY='rili_diary_v1', GH_KEY='rili_gh_v1', PENDING_KEY='rili_pending_v1', START='2026-02-24';
   const THEME_KEY='rili_theme_v1', TAG_KEY='rili_tags_v1', CONFIG_PATH='config.json';
   const GH_DEFAULT={repo:'jkmfm521/aixixi',branch:'main',path:'data.json',token:''};
   const DEFAULT_TAGS={
@@ -625,12 +668,33 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
   const WEEK=['周日','周一','周二','周三','周四','周五','周六'];
   let data={}, admin=false, year, month, view='stream', filterTag='all', search='', editDate='';
   let gh=Object.assign({},GH_DEFAULT), ghSha='', configSha='', syncing=false, pending=false;
+  let cryptoKey=null, unlocked=false, encPkg=null, secret='';
   const $=id=>document.getElementById(id);
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num=n=>Math.round(n*10)/10;
   const fmt=n=>(Math.round(n*100)/100).toLocaleString('zh-CN');
   const pad=n=>String(n).padStart(2,'0');
 
+  /* ---------- 加密：PBKDF2 + AES-GCM（WebCrypto，浏览器原生） ---------- */
+  const TE=new TextEncoder(), TD=new TextDecoder();
+  function toB64(buf){const b=new Uint8Array(buf);let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)}
+  function fromB64(str){const s=atob(String(str).replace(/\s/g,'')),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
+  async function deriveKey(pwd,salt){
+    const base=await crypto.subtle.importKey('raw',TE.encode(pwd),'PBKDF2',false,['deriveKey']);
+    return crypto.subtle.deriveKey({name:'PBKDF2',salt:fromB64(salt),iterations:120000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  }
+  async function decryptPkg(pkg,pwd){
+    if(!pkg||pkg.alg!=='AES-GCM'||!pkg.salt||!pkg.iv||!pkg.ct)throw Error('数据格式不正确');
+    const key=await deriveKey(pwd,pkg.salt);
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:fromB64(pkg.iv)},key,fromB64(pkg.ct));
+    return JSON.parse(TD.decode(plain));
+  }
+  async function encryptObj(obj,pwd){
+    const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+    const key=await deriveKey(pwd,toB64(salt));
+    const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,TE.encode(JSON.stringify(obj)));
+    return {v:1,alg:'AES-GCM',iter:120000,salt:toB64(salt),iv:toB64(iv),ct:toB64(ct)};
+  }
   function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200)}
   function safeText(s){let x=esc(s);x=x.replace(/(https?:\/\/[^<\s]+\.(?:png|jpe?g|gif|webp))/gi,'<img src="$1" alt="图片" loading="lazy">');x=x.replace(/(data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+)/gi,'<img src="$1" alt="图片" loading="lazy">');return x.replace(/\n/g,'<br>')}
   function dayNo(ds){return Math.floor((new Date(ds+'T00:00:00')-new Date(START+'T00:00:00'))/86400000)+1}
@@ -676,11 +740,20 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
     const j=await r.json();if(j.content&&j.content.sha)configSha=j.content.sha;
   }
   function setPending(v){pending=v;try{if(v)localStorage.setItem(PENDING_KEY,'1');else localStorage.removeItem(PENDING_KEY)}catch(e){}}
-  function load(){
-    try{const r=localStorage.getItem(STORE_KEY);if(r){const o=JSON.parse(r);if(o&&typeof o==='object'&&!Array.isArray(o)){data=o;return}}}catch(e){}
-    data=(window.INITIAL_DATA&&typeof window.INITIAL_DATA==='object')?window.INITIAL_DATA:{};
+  function loadPkg(){
+    try{
+      const r=localStorage.getItem(STORE_KEY);
+      if(r){const o=JSON.parse(r);if(o&&o.alg==='AES-GCM')return o}
+    }catch(e){}
+    try{localStorage.removeItem(LEGACY_KEY)}catch(e){}
+    return window.ENCRYPTED_DATA||null;
   }
-  function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(data));return true}catch(e){toast('保存失败：存储空间不足');return false}}
+  function savePkg(pkg){try{localStorage.setItem(STORE_KEY,JSON.stringify(pkg));return true}catch(e){toast('保存失败：存储空间不足');return false}}
+  async function persistLocal(){
+    if(!unlocked)return false;
+    encPkg=await encryptObj(data,secret);
+    return savePkg(encPkg);
+  }
 
   function syncState(text,cls){const e=$('syncState');if(e){e.textContent=text;e.className='sync-state'+(cls?' '+cls:'')}}
   function decodeB64(b64){const bin=atob(String(b64).replace(/\s/g,'')),bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return new TextDecoder().decode(bytes)}
@@ -688,38 +761,43 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
   function ghURL(){return 'https://api.github.com/repos/'+gh.repo+'/contents/'+gh.path+'?ref='+encodeURIComponent(gh.branch)}
   function ghHead(extra){const h={Accept:'application/vnd.github+json'};if(gh.token)h.Authorization='Bearer '+gh.token;if(extra)Object.assign(h,extra);return h}
   async function cloudRead(){
+    let pkg;
     if(gh.token){
       const r=await fetch(ghURL(),{headers:ghHead(),cache:'no-store'});
       if(!r.ok)throw Error('GitHub '+r.status+' '+(await r.text()).slice(0,60));
       const j=await r.json();if(!j.content)throw Error('仓库里没有数据文件');
-      ghSha=j.sha;return JSON.parse(decodeB64(j.content));
+      ghSha=j.sha;pkg=JSON.parse(decodeB64(j.content));
+    }else{
+      const r=await fetch('https://raw.githubusercontent.com/'+gh.repo+'/'+gh.branch+'/'+gh.path+'?t='+Date.now(),{cache:'no-store'});
+      if(!r.ok)throw Error('云端读取失败 '+r.status);
+      pkg=await r.json();
     }
-    const r=await fetch('https://raw.githubusercontent.com/'+gh.repo+'/'+gh.branch+'/'+gh.path+'?t='+Date.now(),{cache:'no-store'});
-    if(!r.ok)throw Error('云端读取失败 '+r.status);
-    return await r.json();
+    if(!pkg||pkg.alg!=='AES-GCM')throw Error('云端数据不是加密格式');
+    return pkg;
   }
-  async function cloudWrite(){
+  async function cloudWrite(pkg){
     if(!gh.token)throw Error('请先填写 GitHub Token');
     if(!ghSha){
       const r=await fetch(ghURL(),{headers:ghHead(),cache:'no-store'});
       if(r.ok){const j=await r.json();ghSha=j.sha||''}
       else if(r.status!==404)throw Error('获取文件信息失败 '+r.status);
     }
-    const body={message:'更新爱恋日记 '+new Date().toISOString().slice(0,10),content:encodeB64(JSON.stringify(data,null,2)),branch:gh.branch};
+    const body={message:'更新爱恋日记（加密） '+new Date().toISOString().slice(0,10),content:encodeB64(JSON.stringify(pkg)),branch:gh.branch};
     if(ghSha)body.sha=ghSha;
     const r=await fetch('https://api.github.com/repos/'+gh.repo+'/contents/'+gh.path,{method:'PUT',headers:ghHead({'Content-Type':'application/json'}),body:JSON.stringify(body)});
     if(!r.ok)throw Error('写入失败 '+r.status+' '+(await r.text()).slice(0,80));
     const j=await r.json();if(j.content&&j.content.sha)ghSha=j.content.sha;
   }
   async function syncFromCloud(quiet){
-    if(syncing)return;syncing=true;syncState('云端同步中…','busy');
+    if(syncing||!unlocked)return;syncing=true;syncState('云端同步中…','busy');
     try{
-      const o=await cloudRead();
-      if(!o||typeof o!=='object'||Array.isArray(o))throw Error('数据格式不正确');
+      const pkg=await cloudRead();
       if(pending)throw Error('有未推送的修改');
-      data=o;save();
+      const plain=await decryptPkg(pkg,secret);
+      if(!plain||typeof plain!=='object'||Array.isArray(plain))throw Error('解密后的数据格式不正确');
+      data=plain;encPkg=pkg;savePkg(pkg);
       if(gh.token){try{const c=await cloudReadConfig();if(c){TAGS=c;saveTagsLocal()}}catch(e){}}
-      render();syncState('云端已同步 · '+Object.keys(o).length+' 篇','ok');
+      render();syncState('云端已同步 · '+Object.keys(plain).length+' 篇','ok');
       if(!quiet)toast('已从云端更新');
     }catch(e){
       syncState((pending?'有未推送修改 · ':'离线模式 · ')+Object.keys(data).length+' 篇',pending?'warn':'');
@@ -727,13 +805,15 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
     }finally{syncing=false}
   }
   async function pushNow(quiet){
-    if(!admin)return false;
+    if(!admin||!unlocked)return false;
     syncState('正在推送…','busy');
     try{
-      await cloudWrite();setPending(false);save();syncState('云端已同步 · '+Object.keys(data).length+' 篇','ok');
-      if(!quiet)toast('已写入 GitHub');return true;
+      const pkg=await encryptObj(data,secret);
+      await cloudWrite(pkg);encPkg=pkg;savePkg(pkg);setPending(false);
+      syncState('云端已同步 · '+Object.keys(data).length+' 篇','ok');
+      if(!quiet)toast('已写入 GitHub（加密）');return true;
     }catch(e){
-      setPending(true);save();syncState('有未推送修改 · '+Object.keys(data).length+' 篇','warn');
+      setPending(true);syncState('有未推送修改 · '+Object.keys(data).length+' 篇','warn');
       if(!quiet)toast('推送失败：'+e.message+'（已存本机）');return false;
     }
   }
@@ -1101,15 +1181,32 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
       await pushNow(true);
       toast(pending?'已存本机，云端写入失败 —— 请检查 Token 后点「推送到云端」':'已写入 GitHub');
     }else{
-      save();setPending(true);toast('已存本机（未填 Token，不会写入云端）');
+      await persistLocal();setPending(true);toast('已加密存本机（未填 Token，不会写入云端）');
     }
   }
   function exportJSON(){
-    const b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');
-    a.href=u;a.download='rili-data-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(u),1000);toast('已导出 JSON');
+    const b=new Blob([JSON.stringify(encPkg||{fallback:data},null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');
+    a.href=u;a.download='rili-encrypted-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(u),1000);toast('已导出加密备份（解密需要密码）');
   }
-  function importJSON(f){if(!f)return;const r=new FileReader();r.onload=e=>{try{const o=JSON.parse(e.target.result);if(!o||typeof o!=='object'||Array.isArray(o))throw Error('格式不正确');if(!confirm('导入会覆盖全部数据，确定吗？'))return;data=o;if(save()){toast('导入成功');render()}}catch(err){toast('导入失败：'+err.message)}};r.readAsText(f,'utf-8')}
+  async function importJSON(f){
+    if(!f)return;
+    const r=new FileReader();
+    r.onload=async e=>{
+      try{
+        const o=JSON.parse(e.target.result);
+        if(!o||typeof o!=='object'||Array.isArray(o))throw Error('格式不正确');
+        let plain;
+        if(o.alg==='AES-GCM')plain=await decryptPkg(o,secret);
+        else if(!o.alg&&Object.keys(o).every(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)))plain=o;
+        else throw Error('不是可识别的日记数据');
+        if(!plain||typeof plain!=='object'||Array.isArray(plain))throw Error('数据格式不正确');
+        if(!confirm('导入会覆盖全部数据，确定吗？'))return;
+        data=plain;await persistLocal();toast('导入成功');render();
+      }catch(err){toast('导入失败：'+err.message)}
+    };
+    r.readAsText(f,'utf-8');
+  }
 
   function renderTagPicker(){
     $('tagPicker').innerHTML=Object.keys(TAGS).map(t=>'<label><input type="checkbox" value="'+esc(t)+'"><i style="background:'+esc(TAGS[t].color)+'"></i>'+esc(TAGS[t].label)+'</label>').join('');
@@ -1137,7 +1234,7 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
     TAGS=next;
     const used=Object.keys(TAGS);
     Object.keys(data).forEach(k=>{if(Array.isArray(data[k].tags))data[k].tags=data[k].tags.filter(t=>used.indexOf(t)>-1)});
-    saveTagsLocal();save();renderTagPicker();render();closeTagMgr();
+    saveTagsLocal();await persistLocal();renderTagPicker();render();closeTagMgr();
     if(gh.token){try{await cloudWriteConfig();toast('标签已保存到 GitHub')}catch(e){toast('标签已存本机，云端失败：'+e.message)}}
     else toast('标签已保存到本机');
   }
@@ -1152,21 +1249,50 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
     render();
   }
   function auth(){
-    if($('pwd').value.trim()!==ADMIN_PWD){toast('密码不正确');$('pwd').value='';$('pwd').focus();return}
+    if(!unlocked){toast('请先解锁日记');return}
     const repo=$('ghRepo').value.trim(),token=$('ghToken').value.trim();
     if(repo)gh.repo=repo;
     if(token)gh.token=token;
     saveGH();
-    admin=true;$('auth').classList.remove('open');$('pwd').value='';
-    $('adminBtn').classList.add('on');$('adminBtn').textContent='管理中';$('adminTools').classList.add('show');
-    render();toast('已进入管理模式');
+    $('auth').classList.remove('open');
+    render();toast('云端设置已保存');
     if(gh.token)syncFromCloud(true);else syncState('本机模式 · 未填 Token','');
   }
 
+  async function doUnlock(){
+    const btn=$('unlockBtn'),err=$('unlockErr');
+    const pwd=$('unlockPwd').value;
+    if(!pwd){err.textContent='请输入密码';return}
+    btn.disabled=true;btn.textContent='解开中…';err.textContent='';
+    try{
+      const pkg=loadPkg();
+      err.textContent='解密中…';
+      const plain=await decryptPkg(pkg,pwd);
+      if(!plain||typeof plain!=='object'||Array.isArray(plain))throw Error('数据格式不正确');
+      secret=pwd;data=plain;encPkg=pkg;
+      savePkg(pkg);
+      const cryptoOk=await crypto.subtle.encrypt({name:'AES-GCM',iv:crypto.getRandomValues(new Uint8Array(12))},await deriveKey(pwd,pkg.salt),TE.encode('ok')).then(()=>true).catch(()=>false);
+      cryptoKey=cryptoOk?true:null;
+      unlocked=true;admin=true;
+      $('unlock').style.display='none';
+      boot();
+    }catch(e){
+      err.textContent='密码不对，或数据已损坏';
+      $('unlockPwd').value='';$('unlockPwd').focus();
+      btn.disabled=false;btn.textContent='翻 开';
+    }
+  }
   function init(){
-    load();loadGH();loadTags();
+    loadGH();loadTags();
     let theme='warm';try{theme=localStorage.getItem(THEME_KEY)||'warm'}catch(e){}
     applyTheme(theme);
+    $('unlockBtn').addEventListener('click',doUnlock);
+    $('unlockPwd').addEventListener('keydown',e=>{if(e.key==='Enter')doUnlock()});
+    setTimeout(()=>{try{$('unlockPwd').focus()}catch(e){}},80);
+  }
+  function boot(){
+    $('adminBtn').classList.add('on');$('adminBtn').textContent='管理中';$('adminTools').classList.add('show');
+    $('ghRepo').value=gh.repo;$('ghToken').value=gh.token;
     const keys=Object.keys(data).sort(),last=keys[keys.length-1];
     if(last){const p=last.split('-').map(Number);year=p[0];month=p[1]-1}else{const n=new Date();year=n.getFullYear();month=n.getMonth()}
     renderTagPicker();
@@ -1181,13 +1307,12 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
     $('modalClose').addEventListener('click',()=>$('modal').classList.remove('open'));
     $('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').classList.remove('open')});
     document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('modal').classList.remove('open');$('auth').classList.remove('open');if($('editor').classList.contains('open'))closeEditor()}});
-    $('adminBtn').addEventListener('click',()=>{if(admin){admin=false;$('adminBtn').classList.remove('on');$('adminBtn').textContent='管理';$('adminTools').classList.remove('show');closeEditor();render();toast('已退出管理')}else{$('ghRepo').value=gh.repo;$('ghToken').value=gh.token;$('auth').classList.add('open')}});
-    $('authCancel').addEventListener('click',()=>{$('auth').classList.remove('open');$('pwd').value=''});
+    $('adminBtn').addEventListener('click',()=>{$('ghRepo').value=gh.repo;$('ghToken').value=gh.token;$('auth').classList.add('open')});
+    $('authCancel').addEventListener('click',()=>{$('auth').classList.remove('open')});
     $('authOk').addEventListener('click',auth);
-    $('pwd').addEventListener('keydown',e=>{if(e.key==='Enter')auth()});
     $('closeEditor').addEventListener('click',closeEditor);$('cancelBtn').addEventListener('click',closeEditor);
     $('saveBtn').addEventListener('click',doSave);
-    $('clearBtn').addEventListener('click',async()=>{if(!admin||!editDate)return;if(!confirm('清空 '+editDate+' 的记录？'))return;delete data[editDate];render();closeEditor();if(gh.token){await pushNow(true);toast(pending?'已清空本机，云端写入失败 —— 请点「推送到云端」':'已清空并同步 GitHub')}else{save();setPending(true);toast('已清空本机（未填 Token）')}});
+    $('clearBtn').addEventListener('click',async()=>{if(!admin||!editDate)return;if(!confirm('清空 '+editDate+' 的记录？'))return;delete data[editDate];render();closeEditor();if(gh.token){await pushNow(true);toast(pending?'已清空本机，云端写入失败 —— 请点「推送到云端」':'已清空并同步 GitHub')}else{await persistLocal();setPending(true);toast('已加密清空本机（未填 Token）')}});
     $('fColor').addEventListener('input',e=>$('fBg').value=e.target.value);
     $('fBg').addEventListener('input',e=>{if(/^#[0-9a-f]{6}$/i.test(e.target.value))$('fColor').value=e.target.value});
     document.querySelectorAll('.theme-dot').forEach(b=>b.addEventListener('click',()=>applyTheme(b.dataset.t)));
@@ -1225,7 +1350,16 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
     $('exportBtn').addEventListener('click',exportJSON);
     $('importBtn').addEventListener('click',()=>$('importFile').click());
     $('importFile').addEventListener('change',e=>{importJSON(e.target.files[0]);e.target.value=''});
-    $('resetBtn').addEventListener('click',()=>{if(!confirm('恢复初始会丢失本地修改，确定吗？'))return;localStorage.removeItem(STORE_KEY);setPending(false);ghSha='';load();const k=Object.keys(data).sort().pop();if(k){const p=k.split('-').map(Number);year=p[0];month=p[1]-1}render();closeEditor();toast('已恢复初始');syncFromCloud(true)});
+    $('resetBtn').addEventListener('click',async()=>{
+      if(!confirm('恢复初始会丢失本地修改，确定吗？'))return;
+      localStorage.removeItem(STORE_KEY);setPending(false);ghSha='';
+      const pkg=loadPkg();
+      try{
+        const plain=await decryptPkg(pkg,secret);data=plain;encPkg=pkg;savePkg(pkg);
+        const k=Object.keys(data).sort().pop();if(k){const p=k.split('-').map(Number);year=p[0];month=p[1]-1}
+        render();closeEditor();toast('已恢复初始');syncFromCloud(true);
+      }catch(e){toast('恢复失败：'+e.message)}
+    });
     syncFromCloud(true);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
