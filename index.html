@@ -92,8 +92,8 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
 }
 .ledger.open .ledger-box{max-height:900px;margin-top:12px}
 .ledger-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px;background:var(--card)}
-.ledger-table{width:100%;border-collapse:collapse;font-size:12px;min-width:520px}
-.ledger-table th,.ledger-table td{padding:10px 14px;text-align:right;border-bottom:1px solid var(--line-soft);font-variant-numeric:tabular-nums}
+.ledger-table{width:100%;border-collapse:collapse;font-size:12px;min-width:760px}
+.ledger-table th,.ledger-table td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line-soft);font-variant-numeric:tabular-nums;white-space:nowrap}
 .ledger-table th{font-family:var(--serif);font-weight:400;color:var(--faint);letter-spacing:.06em;background:#fbf9f7;position:sticky;top:0}
 .ledger-table th:first-child,.ledger-table td:first-child{text-align:left;font-family:var(--serif);color:var(--ink);letter-spacing:.04em}
 .ledger-table tr:last-child td{border-bottom:0}
@@ -367,8 +367,8 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
     <div class="overview" id="overview"></div>
     <div class="sync-state" id="syncState">正在读取云端…</div>
     <div class="ledger" id="ledger">
-      <button class="ledger-toggle" id="ledgerToggle"><span class="ledger-arrow">&#9654;</span> 月度麻将账本</button>
-      <div class="ledger-box"><div class="ledger-scroll" id="ledgerScroll"></div><p class="ledger-note">西西 x ／ 咚咚 d · 正数为赢、负数为输 · 单位元</p></div>
+      <button class="ledger-toggle" id="ledgerToggle"><span class="ledger-arrow">&#9654;</span> 月度汇总</button>
+      <div class="ledger-box"><div class="ledger-scroll" id="ledgerScroll"></div><p class="ledger-note">时长单位小时 · 西西 x ／ 咚咚 d 输赢正数为赢、负数为输，单位元</p></div>
     </div>
   </header>
 
@@ -600,35 +600,34 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
       if((it.tags||[]).indexOf('mahjong')>-1)s.mahjong++;
       if(it.x!==undefined&&it.x!==null&&it.x!==''){const n=Number(it.x)||0;s.x+=n;if(n>0)s.xw++;else if(n<0)s.xl++}
       if(it.d!==undefined&&it.d!==null&&it.d!==''){const n=Number(it.d)||0;s.d+=n;if(n>0)s.dw++;else if(n<0)s.dl++}
-      const mk=k.slice(0,7);if(!s.byMonth[mk])s.byMonth[mk]={days:0,hours:0,x:0,d:0};
-      s.byMonth[mk].days++;s.byMonth[mk].hours+=h;s.byMonth[mk].x+=Number(it.x)||0;s.byMonth[mk].d+=Number(it.d)||0;
+      const mk=k.slice(0,7);if(!s.byMonth[mk])s.byMonth[mk]={days:0,meet:0,hours:0,mahjong:0,x:0,d:0};
+      const m=s.byMonth[mk];
+      m.days++;m.hours+=h;if(it.bg)m.meet++;
+      if((it.tags||[]).indexOf('mahjong')>-1)m.mahjong++;
+      m.x+=Number(it.x)||0;m.d+=Number(it.d)||0;
     });
     return s;
   }
   function renderLedger(){
     const s=stats();
     const months=Object.keys(s.byMonth).sort();
+    const plain=n=>'<td>'+fmt(n)+'</td>';
     const rows=months.map(mk=>{
-      const m=s.byMonth[mk];
-      if(!m.x&&!m.d)return'';
-      const p=mk.split('-');
-      const cell=n=>n===0?'<td class="muted">0</td>':'<td class="'+(n>0?'win':'lose')+'">'+(n>0?'+':'')+fmt(n)+'</td>';
-      return '<tr><td>'+p[0]+'年'+Number(p[1])+'月</td>'+cell(m.x)+cell(m.d)+cell(m.x+m.d)+'</tr>';
-    }).filter(Boolean).join('');
-    $('ledgerScroll').innerHTML='<table class="ledger-table"><thead><tr><th>月份</th><th>西西</th><th>咚咚</th><th>合计</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4" style="text-align:center;color:var(--faint)">暂无麻将记录</td></tr>')+'</tbody><tfoot><tr><td>累计</td>'+cellHtml(s.x)+cellHtml(s.d)+cellHtml(s.x+s.d)+'</tr></tfoot></table>';
+      const m=s.byMonth[mk],p=mk.split('-');
+      return '<tr><td>'+p[0]+'年'+Number(p[1])+'月</td>'+plain(m.days)+plain(m.meet)+plain(num(m.hours))+plain(m.mahjong)+cellHtml(m.x)+cellHtml(m.d)+cellHtml(m.x+m.d)+'</tr>';
+    }).join('');
+    $('ledgerScroll').innerHTML='<table class="ledger-table"><thead><tr><th>月份</th><th>日记</th><th>相见</th><th>时长</th><th>麻将</th><th>西西</th><th>咚咚</th><th>合计</th></tr></thead><tbody>'+(rows||'<tr><td colspan="8" style="text-align:center;color:var(--faint)">暂无记录</td></tr>')+'</tbody><tfoot><tr><td>累计</td>'+plain(s.records)+plain(s.meet)+plain(num(s.hours))+plain(s.mahjong)+cellHtml(s.x)+cellHtml(s.d)+cellHtml(s.x+s.d)+'</tr></tfoot></table>';
   }
   function cellHtml(n){return n===0?'<td class="muted">0</td>':'<td class="'+(n>0?'win':'lose')+'">'+(n>0?'+':'')+fmt(n)+'</td>'}
   function renderOverview(){
     const s=stats();renderLedger();
     const keys=Object.keys(data).sort();
     $('dayN').textContent=keys.length?dayNo(keys[keys.length-1]):0;
-    const sign=n=>(n>0?'+':'')+fmt(n);
     $('overview').innerHTML=
       '<span><b>'+s.records+'</b> 篇日记</span><span class="sep">·</span>'+
       '<span><b>'+s.meet+'</b> 次相见</span><span class="sep">·</span>'+
       '<span><b>'+fmt(num(s.hours))+'</b> 小时相伴</span><span class="sep">·</span>'+
-      '<span><b>'+s.mahjong+'</b> 场麻将</span><span class="sep">·</span>'+
-      '<span>西西 <b>'+sign(s.x)+'</b> ／ 咚咚 <b>'+sign(s.d)+'</b></span>';
+      '<span><b>'+s.mahjong+'</b> 场麻将</span>';
     const cur=$('filter').value;
     $('filter').innerHTML='<option value="all">全部</option>'+Object.keys(TAGS).filter(t=>s.tags[t]).map(t=>'<option value="'+t+'">'+TAGS[t].label+'（'+s.tags[t]+'）</option>').join('');
     $('filter').value=cur||'all';
