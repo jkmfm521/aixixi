@@ -351,6 +351,39 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
 .field input:focus,.field textarea:focus{border-color:var(--rose)}
 .field textarea{min-height:100px;resize:vertical;line-height:1.7}
 .field.wide{grid-column:1/-1}
+.ftext-head{display:flex;justify-content:space-between;align-items:center}
+.emoji-toggle{
+  font-size:11px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;
+  background:#fff;color:var(--ink-soft);cursor:pointer;
+}
+.emoji-toggle:hover,.emoji-toggle.on{border-color:var(--rose);color:var(--rose-deep);background:var(--rose-wash)}
+.emoji-panel{
+  display:none;margin-bottom:8px;padding:10px 11px;border:1px solid var(--line);
+  border-radius:9px;background:var(--paper);
+}
+.emoji-panel.open{display:block}
+.emoji-tabs{display:flex;gap:6px;margin-bottom:9px}
+.emoji-tabs button{
+  font-size:11px;padding:3px 11px;border:1px solid var(--line);border-radius:999px;
+  background:transparent;color:var(--faint);cursor:pointer;
+}
+.emoji-tabs button.on{border-color:var(--rose);background:var(--rose-wash);color:var(--rose-deep)}
+.emoji-body{display:none}
+.emoji-body.on{display:block}
+.kaomoji-grid{display:flex;flex-wrap:wrap;gap:5px}
+.kaomoji-grid button{
+  font-size:15px;padding:5px 9px;border:1px solid var(--line);border-radius:7px;
+  background:#fff;cursor:pointer;line-height:1.4;transition:border-color .15s,transform .15s;
+}
+.kaomoji-grid button:hover{border-color:var(--rose);transform:translateY(-1px)}
+.meme-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.meme-grid button{
+  padding:0;border:1px solid var(--line);border-radius:8px;background:transparent;
+  cursor:pointer;overflow:hidden;transition:transform .15s,border-color .15s;
+}
+.meme-grid button:hover{transform:translateY(-2px);border-color:var(--rose)}
+.meme-grid img{width:100%;height:auto;display:block;aspect-ratio:1;object-fit:contain}
+@media(max-width:640px){.meme-grid{grid-template-columns:repeat(4,1fr)}}
 .color-line{display:flex;gap:8px;align-items:center}
 .color-line input[type=color]{width:42px;height:34px;padding:2px;cursor:pointer}
 .color-line input[type=text]{width:130px;flex:0 1 auto;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:#fffdf9;font-size:12px;font-family:ui-monospace,monospace}
@@ -376,6 +409,26 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
 .tag-picker label:has(input:checked){border-color:var(--rose);background:var(--rose-wash);color:var(--rose-deep)}
 .tag-picker input{display:none}
 .tag-picker i{width:6px;height:6px;border-radius:50%}
+.tag-chip{display:inline-flex;align-items:center}
+.tag-chip.adm label{border-top-right-radius:0;border-bottom-right-radius:0;padding-right:5px}
+.tag-minus{
+  font-size:13px;line-height:1;width:18px;height:22px;padding:0;
+  border:1px solid var(--line);border-left:none;background:#fff;color:var(--faint);
+  border-radius:0 999px 999px 0;cursor:pointer;display:grid;place-items:center;
+}
+.tag-chip:has(input:checked) .tag-minus{background:var(--rose-wash);border-color:var(--rose)}
+.tag-minus:hover{color:#b56b6b;border-color:#b56b6b}
+.tag-plus{
+  font-size:14px;line-height:1;width:24px;height:24px;padding:0;border:1px dashed var(--line);
+  border-radius:999px;background:transparent;color:var(--faint);cursor:pointer;
+}
+.tag-plus:hover{border-color:var(--rose);color:var(--rose-deep)}
+.tag-add-row{display:inline-flex;align-items:center;gap:4px;padding:3px 5px;border:1px solid var(--rose);border-radius:999px;background:var(--card)}
+.tag-add-row input[type=text]{width:70px;padding:3px 6px;font-size:11px;border:1px solid var(--line);border-radius:5px;background:#fff}
+.tag-add-row input[type=color]{width:22px;height:22px;padding:0;border:1px solid var(--line);border-radius:5px;background:#fff;cursor:pointer}
+.tag-add-row button{border:none;background:none;cursor:pointer;font-size:12px;line-height:1;padding:2px 4px;color:var(--faint)}
+.tag-add-row .ta-ok{color:var(--rose-deep);font-weight:600}
+.tag-add-row .ta-cancel:hover{color:#b56b6b}
 .e-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;padding-top:15px;border-top:1px solid var(--line-soft)}
 .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 14px;font-size:12px;color:var(--ink-soft)}
 .btn:hover{border-color:var(--rose);color:var(--rose-deep)}
@@ -596,7 +649,13 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
   <section class="editor" id="editor">
     <div class="e-head"><h3>写日记 · <span id="editDate"></span></h3><button id="closeEditor" aria-label="关闭">&times;</button></div>
     <div class="e-grid">
-      <div class="field wide"><label for="fText">正文</label><textarea id="fText" placeholder="记录这一天…"></textarea></div>
+      <div class="field wide"><div class="ftext-head"><label for="fText">正文</label><button type="button" class="emoji-toggle" id="emojiToggle">☺ 表情</button></div>
+        <div class="emoji-panel" id="emojiPanel">
+          <div class="emoji-tabs"><button type="button" data-tab="kaomoji" class="on">颜文字</button><button type="button" data-tab="meme">表情包</button></div>
+          <div class="emoji-body on" id="kaomojiBody"></div>
+          <div class="emoji-body" id="memeBody"></div>
+        </div>
+        <textarea id="fText" placeholder="记录这一天…"></textarea></div>
       <div class="field"><label for="fHours">相处时长（小时）</label><input type="number" id="fHours" step="0.1" min="0" placeholder="0"></div>
       <div class="field"><label for="fX">西西麻将输赢（赢正 / 输负）</label><input type="number" id="fX" step="1" placeholder="0"></div>
       <div class="field"><label for="fD">咚咚麻将输赢（赢正 / 输负）</label><input type="number" id="fD" step="1" placeholder="0"></div>
@@ -679,6 +738,19 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     gift:{label:'礼物',color:'#b79a6b'}, food:{label:'美食',color:'#b29563'},
     trip:{label:'出行',color:'#7f9a9a'}
   };
+  const KAOMOJI=[
+    '(๑´ㅂ`๑)','(´∀˘)♡','(๑>ᴗ<๑)','(づ｡◕‿‿◕｡)づ','(｡♥‿♥｡)','(◕‿◕✿)',
+    '¯\\_(ツ)_/¯','(╯°□°）╯','(つ﹏⊐)','(ノ﹏ヽ)','(＞﹏＜)','(；一_一)',
+    'o(=•ェ•)=o','ヽ(✿ﾟ▽ﾟ)ノ','(＾ν＾)','ლ(´ڡ`ლ)','(๑˘ ˘๑)','ᕦ(ò_óˇ)ᕤ',
+    '(╹▽╹)','(￣▽￣)／','(*/ω＼*)','(๑•̀ㅂ•́)و✧','(๑ºั╰╯ºั๑)','ꉂꉂ(ˊᗜˋ*)',
+    '❤','💕','😂','🥰','😘','😍','🥳','😌','💗','🌹','✨','🎉'
+  ];
+  const MEME_BASE='https://jkmfm521.github.io/aixixi/memes/';
+  const MEMES=[
+    {f:'meme1.webp',n:'星星眼'},{f:'meme2.webp',n:'笑哭'},{f:'meme3.webp',n:'捂脸'},
+    {f:'meme4.webp',n:'生气'},{f:'meme5.webp',n:'睡觉'},{f:'meme6.webp',n:'爱心眼'},
+    {f:'meme7.webp',n:'惊讶'},{f:'meme8.webp',n:'吃饼干'}
+  ];
   let TAGS=Object.assign({},DEFAULT_TAGS);
   const WEEK=['周日','周一','周二','周三','周四','周五','周六'];
   let data={}, admin=false, year, month, view='stream', filterTag='all', search='', editDate='';
@@ -1206,7 +1278,7 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     $('tagPicker').querySelectorAll('input').forEach(i=>i.checked=(it.tags||[]).indexOf(i.value)>-1);
     $('editor').classList.add('open');$('editor').scrollIntoView({behavior:'smooth',block:'nearest'});
   }
-  function closeEditor(){$('editor').classList.remove('open');editDate=''}
+  function closeEditor(){$('editor').classList.remove('open');$('emojiPanel').classList.remove('open');editDate=''}
   async function doSave(){
     if(!admin||!editDate)return;
     const text=$('fText').value.trim(),bg=$('fBg').value.trim()||$('fColor').value;
@@ -1246,8 +1318,68 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     r.readAsText(f,'utf-8');
   }
 
+  function initEmoji(){
+    $('kaomojiBody').innerHTML='<div class="kaomoji-grid">'+KAOMOJI.map((k,i)=>'<button type="button" data-k="'+esc(k)+'" title="插入">'+esc(k)+'</button>').join('')+'</div>';
+    $('memeBody').innerHTML='<div class="meme-grid">'+MEMES.map(m=>'<button type="button" data-f="'+m.f+'" title="插入'+esc(m.n)+'"><img src="'+MEME_BASE+m.f+'" alt="'+esc(m.n)+'" loading="lazy"></button>').join('')+'</div>';
+    $('emojiToggle').addEventListener('click',()=>$('emojiPanel').classList.toggle('open'));
+    $('emojiPanel').querySelectorAll('.emoji-tabs button').forEach(b=>b.addEventListener('click',()=>{
+      $('emojiPanel').querySelectorAll('.emoji-tabs button').forEach(x=>x.classList.toggle('on',x===b));
+      $('emojiPanel').querySelectorAll('.emoji-body').forEach(x=>x.classList.toggle('on',x.id===b.dataset.tab+'Body'));
+    }));
+    $('kaomojiBody').addEventListener('click',e=>{const b=e.target.closest('button');if(b)insertText(b.dataset.k)});
+    $('memeBody').addEventListener('click',e=>{const b=e.target.closest('button');if(b)insertText('\n'+(MEME_BASE+b.dataset.f)+'\n')});
+  }
+  function insertText(s){
+    const t=$('fText'),p=t.selectionStart,q=t.selectionEnd;
+    t.value=t.value.slice(0,p)+s+t.value.slice(q);
+    t.focus();t.selectionStart=t.selectionEnd=p+s.length;
+  }
   function renderTagPicker(){
-    $('tagPicker').innerHTML=Object.keys(TAGS).map(t=>'<label><input type="checkbox" value="'+esc(t)+'"><i style="background:'+esc(TAGS[t].color)+'"></i>'+esc(TAGS[t].label)+'</label>').join('');
+    const cur=editDate&&data[editDate]?data[editDate].tags||[]:[];
+    let h=Object.keys(TAGS).map(t=>{
+      const chk=cur.indexOf(t)>-1?' checked':'';
+      const input='<input type="checkbox" value="'+esc(t)+'"'+chk+'><i style="background:'+esc(TAGS[t].color)+'"></i>'+esc(TAGS[t].label);
+      if(admin)return '<span class="tag-chip adm"><label>'+input+'</label><button type="button" class="tag-minus" data-del="'+esc(t)+'" title="删除标签">&minus;</button></span>';
+      return '<label>'+input+'</label>';
+    }).join('');
+    if(admin)h+='<button type="button" class="tag-plus" id="tagPlus" title="新增标签">+</button>';
+    $('tagPicker').innerHTML=h;
+  }
+  async function commitTags(msg){
+    const used=Object.keys(TAGS);
+    Object.keys(data).forEach(k=>{if(Array.isArray(data[k].tags))data[k].tags=data[k].tags.filter(t=>used.indexOf(t)>-1)});
+    saveTagsLocal();await persistLocal();renderTagPicker();render();
+    if(gh.token){try{await cloudWriteConfig();toast(msg+' · 已同步 GitHub')}catch(e){toast(msg+' · 本机已存，云端失败：'+e.message)}}
+    else toast(msg+' · 已存本机');
+  }
+  function showTagAddForm(){
+    if($('tagAddRow'))return;
+    const row=document.createElement('span');row.className='tag-add-row';row.id='tagAddRow';
+    row.innerHTML='<input type="text" class="ta-name" placeholder="标签名" maxlength="12">'+
+      '<input type="color" class="ta-color" value="#b5838d">'+
+      '<button type="button" class="ta-ok" title="确定">&#10003;</button>'+
+      '<button type="button" class="ta-cancel" title="取消">&times;</button>';
+    $('tagPlus').insertAdjacentElement('beforebegin',row);
+    row.querySelector('.ta-name').focus();
+    row.querySelector('.ta-name').addEventListener('keydown',e=>{if(e.key==='Enter')confirmTagAdd()});
+    row.querySelector('.ta-cancel').addEventListener('click',()=>row.remove());
+    row.querySelector('.ta-ok').addEventListener('click',confirmTagAdd);
+  }
+  async function confirmTagAdd(){
+    const row=$('tagAddRow');if(!row)return;
+    const label=row.querySelector('.ta-name').value.trim().toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5_-]/g,'');
+    const color=row.querySelector('.ta-color').value;
+    if(!label){toast('填个标签名');return}
+    if(TAGS[label]){toast('这个标签已存在');return}
+    TAGS[label]={label:label,color:color};
+    await commitTags('已新增标签「'+label+'」');
+  }
+  async function delTagQuick(key){
+    if(!TAGS[key])return;
+    const label=TAGS[key].label;
+    if(!confirm('删除标签「'+label+'」？已有日记上的这个标签会一并移除，正文不受影响。'))return;
+    delete TAGS[key];
+    await commitTags('已删除标签「'+label+'」');
   }
   function renderTagMgr(){
     $('tagmgrList').innerHTML=Object.keys(TAGS).map(t=>
@@ -1270,11 +1402,8 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
       next[key]={label:label,color:color};
     }
     TAGS=next;
-    const used=Object.keys(TAGS);
-    Object.keys(data).forEach(k=>{if(Array.isArray(data[k].tags))data[k].tags=data[k].tags.filter(t=>used.indexOf(t)>-1)});
-    saveTagsLocal();await persistLocal();renderTagPicker();render();closeTagMgr();
-    if(gh.token){try{await cloudWriteConfig();toast('标签已保存到 GitHub')}catch(e){toast('标签已存本机，云端失败：'+e.message)}}
-    else toast('标签已保存到本机');
+    closeTagMgr();
+    await commitTags('标签已保存');
   }
   function setView(v){
     view=v;
@@ -1334,6 +1463,7 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     const keys=Object.keys(data).sort(),last=keys[keys.length-1];
     if(last){const p=last.split('-').map(Number);year=p[0];month=p[1]-1}else{const n=new Date();year=n.getFullYear();month=n.getMonth()}
     renderTagPicker();
+    initEmoji();
     render();
     $('prev').addEventListener('click',()=>{month--;if(month<0){month=11;year--}render()});
     $('next').addEventListener('click',()=>{month++;if(month>11){month=0;year++}render()});
@@ -1354,6 +1484,10 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     $('fColor').addEventListener('input',e=>{$('fBg').value=e.target.value;updateSwatchSel()});
     $('fBg').addEventListener('input',e=>{if(/^#[0-9a-f]{6}$/i.test(e.target.value))$('fColor').value=e.target.value;updateSwatchSel()});
     document.querySelectorAll('.theme-dot').forEach(b=>b.addEventListener('click',()=>applyTheme(b.dataset.t)));
+    $('tagPicker').addEventListener('click',e=>{
+      if(e.target.closest('.tag-minus')){delTagQuick(e.target.closest('.tag-minus').dataset.del);return}
+      if(e.target.closest('#tagPlus')){showTagAddForm()}
+    });
     $('tagManageBtn').addEventListener('click',openTagMgr);
     $('tagmgrClose').addEventListener('click',closeTagMgr);
     $('tagmgrCancel').addEventListener('click',closeTagMgr);
