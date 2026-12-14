@@ -936,6 +936,7 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
       if(pending&&!cloudNewer)throw Error('本机有未推送修改');
       data=plain;encPkg=pkg;savePkg(pkg);
       if(cloudNewer&&pending)setPending(false);
+      if(cloudNewer&&cLast){const p=cLast.split('-').map(Number);year=p[0];month=p[1]-1}
       if(gh.token){try{const c=await cloudReadConfig();if(c){TAGS=c;saveTagsLocal()}}catch(e){}}
       render();syncState('云端已同步 · '+Object.keys(plain).length+' 篇','ok');
       if(!quiet)toast(cloudNewer?'已用云端最新数据覆盖旧缓存':'已从云端更新');
