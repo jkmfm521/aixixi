@@ -895,9 +895,17 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
       const j=await r.json();if(!j.content)throw Error('仓库里没有数据文件');
       ghSha=j.sha;pkg=JSON.parse(decodeB64(j.content));
     }else{
-      const r=await fetch('https://raw.githubusercontent.com/'+gh.repo+'/'+gh.branch+'/'+gh.path+'?t='+Date.now(),{cache:'no-store'});
-      if(!r.ok)throw Error('云端读取失败 '+r.status);
-      pkg=await r.json();
+      // 没填 Token 也要能读公开仓库：优先走 API 通道（稳定），失败再退 raw
+      try{
+        const r=await fetch(ghURL(),{headers:ghHead(),cache:'no-store'});
+        if(!r.ok)throw Error('api '+r.status);
+        const j=await r.json();if(!j.content)throw Error('empty');
+        pkg=JSON.parse(decodeB64(j.content));
+      }catch(e){
+        const r=await fetch('https://raw.githubusercontent.com/'+gh.repo+'/'+gh.branch+'/'+gh.path+'?t='+Date.now(),{cache:'no-store'});
+        if(!r.ok)throw Error('云端读取失败 '+r.status);
+        pkg=await r.json();
+      }
     }
     if(!pkg||pkg.alg!=='AES-GCM')throw Error('云端数据不是加密格式');
     return pkg;
@@ -919,13 +927,18 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     if(syncing||!unlocked)return;syncing=true;syncState('云端同步中…','busy');
     try{
       const pkg=await cloudRead();
-      if(pending)throw Error('有未推送的修改');
       const plain=await decryptPkg(pkg,secret);
       if(!plain||typeof plain!=='object'||Array.isArray(plain))throw Error('解密后的数据格式不正确');
+      const cKeys=Object.keys(plain).sort(),lKeys=Object.keys(data).sort();
+      const cLast=cKeys[cKeys.length-1]||'',lLast=lKeys[lKeys.length-1]||'';
+      const cloudNewer=cKeys.length>lKeys.length||(cKeys.length===lKeys.length&&cLast>lLast);
+      // pending 只在"本机确实更新"时才有意义；云端明显更新时视为旧缓存，允许覆盖并清锁
+      if(pending&&!cloudNewer)throw Error('本机有未推送修改');
       data=plain;encPkg=pkg;savePkg(pkg);
+      if(cloudNewer&&pending)setPending(false);
       if(gh.token){try{const c=await cloudReadConfig();if(c){TAGS=c;saveTagsLocal()}}catch(e){}}
       render();syncState('云端已同步 · '+Object.keys(plain).length+' 篇','ok');
-      if(!quiet)toast('已从云端更新');
+      if(!quiet)toast(cloudNewer?'已用云端最新数据覆盖旧缓存':'已从云端更新');
     }catch(e){
       syncState((pending?'有未推送修改 · ':'离线模式 · ')+Object.keys(data).length+' 篇',pending?'warn':'');
       if(!quiet)toast('云端读取失败：'+e.message);
