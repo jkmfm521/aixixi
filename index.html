@@ -100,6 +100,9 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
 .ledger-table td.win{color:var(--rose-deep)}
 .ledger-table td.lose{color:var(--sage)}
 .ledger-table td.muted{color:var(--faint)}
+.ledger-table td.money-cell{cursor:pointer;position:relative}
+.ledger-table td.money-cell:hover{text-decoration:underline;text-underline-offset:3px}
+.ledger-table td.money-cell.hl-col{box-shadow:inset 0 0 0 1px var(--rose-wash)}
 .ledger-table tfoot td{font-weight:500;background:#fbf9f7;border-top:1px solid var(--line);border-bottom:0}
 .ledger-note{font-size:11px;color:var(--faint);margin-top:8px;letter-spacing:.02em}
 /* 月度汇总视图切换 */
@@ -456,6 +459,32 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
 .fact{font-size:11px;color:var(--faint)}
 .fact b{display:block;font-size:14px;color:var(--ink);font-weight:500;margin-top:2px;font-variant-numeric:tabular-nums}
 
+/* ---------- 月度输赢明细 ---------- */
+.detail-sheet{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(61,54,50,.35);backdrop-filter:blur(3px)}
+.detail-sheet.open{display:flex;animation:fade .2s both}
+.ds-box{position:relative;width:min(560px,100%);max-height:86vh;display:flex;flex-direction:column;background:var(--card);border-radius:16px;padding:24px;box-shadow:0 24px 70px rgba(61,54,50,.2)}
+.ds-head{padding-right:34px}
+.ds-title{font-family:var(--serif);font-size:19px;font-weight:400;color:var(--ink);letter-spacing:.04em}
+.ds-sub{font-size:11px;color:var(--faint);margin-top:4px}
+.ds-sum{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.ds-sum div{flex:1;min-width:88px;background:var(--paper);border:1px solid var(--line-soft);border-radius:10px;padding:10px 12px}
+.ds-sum span{display:block;font-size:10px;color:var(--faint);letter-spacing:.06em;margin-bottom:3px}
+.ds-sum b{font-family:var(--serif);font-size:16px;font-weight:500;font-variant-numeric:tabular-nums}
+.ds-scroll{overflow:auto;border:1px solid var(--line-soft);border-radius:10px}
+.ds-table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.ds-table th,.ds-table td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line-soft);white-space:nowrap}
+.ds-table th{position:sticky;top:0;background:#fbf9f7;color:var(--faint);font-family:var(--serif);font-weight:400;letter-spacing:.06em}
+.ds-table th:first-child,.ds-table td:first-child{text-align:left;font-family:var(--serif);color:var(--ink)}
+.ds-table tbody tr{cursor:pointer}
+.ds-table tbody tr:hover td{background:var(--rose-wash)}
+.ds-table tfoot td{border-bottom:0;background:#fbf9f7;border-top:1px solid var(--line)}
+.ds-table td.win,.ds-sum b.win{color:var(--rose-deep)}
+.ds-table td.lose,.ds-sum b.lose{color:var(--sage)}
+.ds-table td.muted{color:var(--faint)}
+.ds-table th.hi,.ds-table td.hi{background:var(--rose-wash)}
+.ds-foot{font-size:10px;color:var(--faint);margin-top:10px;line-height:1.6}
+@media(max-width:480px){.ds-box{padding:18px 14px}.ds-sum div{min-width:70px;padding:8px}.ds-table th,.ds-table td{padding:8px 7px;font-size:11px}}
+
 /* ---------- auth ---------- */
 .auth{position:fixed;inset:0;background:rgba(61,54,50,.35);display:none;align-items:center;justify-content:center;padding:20px;z-index:200}
 .auth.open{display:flex;animation:fade .2s both}
@@ -602,7 +631,7 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
         <div class="ledger-panel on" id="panelTable"><div class="ledger-scroll" id="ledgerScroll"></div></div>
         <div class="ledger-panel" id="panelTrend"><div class="chart-wrap" id="chartTrend"></div></div>
         <div class="ledger-panel" id="panelBar"><div class="chart-wrap" id="chartBar"></div></div>
-        <p class="ledger-note">时长单位小时 · 爱爱=粉底或正文/标签含爱爱 · 西西 x ／ 咚咚 d 输赢正数为赢、负数为输，单位元</p>
+        <p class="ledger-note">时长单位小时 · 爱爱=粉底或正文/标签含爱爱 · 西西 x ／ 咚咚 d 输赢正数为赢、负数为输，单位元 · 点西西／咚咚／合计看当月逐日明细</p>
       </div>
     </div>
   </header>
@@ -686,6 +715,17 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
   <div class="modal-tags" id="modalTags"></div>
   <div class="modal-text" id="modalText"></div>
   <div class="modal-facts" id="modalFacts"></div>
+</div></div>
+
+<div class="detail-sheet" id="ledgerDetail"><div class="ds-box">
+  <button class="modal-close" id="ldClose" aria-label="关闭">&times;</button>
+  <div class="ds-head">
+    <div class="ds-title" id="ldTitle"></div>
+    <div class="ds-sub" id="ldSub"></div>
+  </div>
+  <div class="ds-sum" id="ldSum"></div>
+  <div class="ds-scroll"><table class="ds-table" id="ldTable"></table></div>
+  <div class="ds-foot">点任意一行查看当天日记 · 金额单位：元，正数为赢、负数为输</div>
 </div></div>
 
 <div class="tagmgr" id="tagmgr"><div class="tagmgr-box">
@@ -932,11 +972,16 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     const plain=n=>'<td>'+fmt(n)+'</td>';
     const rows=months.map(mk=>{
       const m=s.byMonth[mk],p=mk.split('-');
-      return '<tr><td>'+p[0]+'年'+Number(p[1])+'月</td>'+plain(m.days)+plain(m.meet)+plain(num(m.hours))+plain(m.mahjong)+plain(m.love)+cellHtml(m.x)+cellHtml(m.d)+cellHtml(m.x+m.d)+'</tr>';
+      return '<tr><td>'+p[0]+'年'+Number(p[1])+'月</td>'+plain(m.days)+plain(m.meet)+plain(num(m.hours))+plain(m.mahjong)+plain(m.love)+cellHtml(m.x,mk,'x')+cellHtml(m.d,mk,'d')+cellHtml(m.x+m.d,mk,'sum')+'</tr>';
     }).join('');
     $('ledgerScroll').innerHTML='<table class="ledger-table"><thead><tr><th>月份</th><th>日记</th><th>相见</th><th>时长</th><th>麻将</th><th>爱爱</th><th>西西</th><th>咚咚</th><th>合计</th></tr></thead><tbody>'+(rows||'<tr><td colspan="9" style="text-align:center;color:var(--faint)">暂无记录</td></tr>')+'</tbody><tfoot><tr><td>累计</td>'+plain(s.records)+plain(s.meet)+plain(num(s.hours))+plain(s.mahjong)+plain(s.love)+cellHtml(s.x)+cellHtml(s.d)+cellHtml(s.x+s.d)+'</tr></tfoot></table>';
   }
-  function cellHtml(n){return n===0?'<td class="muted">0</td>':'<td class="'+(n>0?'win':'lose')+'">'+(n>0?'+':'')+fmt(n)+'</td>'}
+  function cellHtml(n,mk,key){
+    const cls=n===0?'muted':(n>0?'win':'lose');
+    let attr='class="'+cls+'"';
+    if(mk&&key)attr='class="'+cls+' money-cell" data-mk="'+mk+'" data-key="'+key+'"';
+    return '<td '+attr+'>'+(n===0?'0':(n>0?'+':'')+fmt(n))+'</td>';
+  }
 
   /* ---------- 月度图表（纯 SVG，跟随主题变量） ---------- */
   const CHART_SERIES=[
@@ -1247,6 +1292,40 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
       '<div class="fact">咚咚输赢<b>'+((it.d!==undefined&&it.d!==null&&it.d!=='')?((it.d>0?'+':'')+fmt(it.d)+' 元'):'—')+'</b></div>';
     $('modal').classList.add('open');
   }
+  function hasMoney(it){
+    if(!it)return false;
+    return (it.x!==undefined&&it.x!==null&&it.x!=='')||(it.d!==undefined&&it.d!==null&&it.d!=='');
+  }
+  function openLedgerDetail(mk,key){
+    const p=mk.split('-'),label=p[0]+'年'+Number(p[1])+'月';
+    const keys=Object.keys(data).filter(k=>k.slice(0,7)===mk&&hasMoney(data[k])).sort();
+    let sumX=0,sumD=0;
+    keys.forEach(k=>{sumX+=Number(data[k].x)||0;sumD+=Number(data[k].d)||0});
+    const sign=n=>n===0?'0':(n>0?'+':'')+fmt(n);
+    const cls=n=>n===0?'muted':(n>0?'win':'lose');
+    const hi=k=>key===k?'hi':'';
+    $('ldTitle').textContent=label+' · 输赢明细';
+    $('ldSub').textContent='共 '+keys.length+' 天有输赢记录 · 点任意一行看当天日记';
+    $('ldSum').innerHTML=
+      '<div><span>西西合计</span><b class="'+cls(sumX)+'">'+sign(sumX)+'</b></div>'+
+      '<div><span>咚咚合计</span><b class="'+cls(sumD)+'">'+sign(sumD)+'</b></div>'+
+      '<div><span>合计</span><b class="'+cls(sumX+sumD)+'">'+sign(sumX+sumD)+'</b></div>'+
+      '<div><span>记录天数</span><b>'+keys.length+'</b></div>';
+    const body=keys.map(k=>{
+      const x=Number(data[k].x)||0,d=Number(data[k].d)||0;
+      return '<tr data-date="'+esc(k)+'"><td>'+k+'</td>'+
+        '<td class="'+cls(x)+' '+hi('x')+'">'+(x===0?'—':sign(x))+'</td>'+
+        '<td class="'+cls(d)+' '+hi('d')+'">'+(d===0?'—':sign(d))+'</td>'+
+        '<td class="'+cls(x+d)+' '+hi('sum')+'">'+sign(x+d)+'</td></tr>';
+    }).join('');
+    const foot=keys.length?'<tfoot><tr><td>小计</td>'+
+      '<td class="'+cls(sumX)+' '+hi('x')+'">'+sign(sumX)+'</td>'+
+      '<td class="'+cls(sumD)+' '+hi('d')+'">'+sign(sumD)+'</td>'+
+      '<td class="'+cls(sumX+sumD)+' '+hi('sum')+'">'+sign(sumX+sumD)+'</td></tr></tfoot>':'';
+    $('ldTable').innerHTML='<thead><tr><th>日期</th><th class="'+hi('x')+'">西西</th><th class="'+hi('d')+'">咚咚</th><th class="'+hi('sum')+'">合计</th></tr></thead><tbody>'+
+      (body||'<tr><td colspan="4" style="text-align:center;color:var(--faint)">当月没有输赢记录</td></tr>')+'</tbody>'+foot;
+    $('ledgerDetail').classList.add('open');
+  }
   function usedColors(){
     const cnt={};
     Object.keys(data).forEach(k=>{const b=(data[k].bg||'').toLowerCase();if(/^#[0-9a-f]{6}$/i.test(b))cnt[b]=(cnt[b]||0)+1});
@@ -1474,6 +1553,16 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     $('viewCal').addEventListener('click',()=>setView('cal'));
     $('modalClose').addEventListener('click',()=>$('modal').classList.remove('open'));
     $('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').classList.remove('open')});
+    $('ldClose').addEventListener('click',()=>$('ledgerDetail').classList.remove('open'));
+    $('ledgerDetail').addEventListener('click',e=>{if(e.target===$('ledgerDetail'))$('ledgerDetail').classList.remove('open')});
+    $('ledgerScroll').addEventListener('click',e=>{
+      const td=e.target.closest('td[data-mk]');if(!td)return;
+      openLedgerDetail(td.dataset.mk,td.dataset.key);
+    });
+    $('ldTable').addEventListener('click',e=>{
+      const tr=e.target.closest('tr[data-date]');if(!tr)return;
+      $('ledgerDetail').classList.remove('open');openDetail(tr.dataset.date);
+    });
     document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('modal').classList.remove('open');$('auth').classList.remove('open');if($('editor').classList.contains('open'))closeEditor()}});
     $('adminBtn').addEventListener('click',()=>{$('ghRepo').value=gh.repo;$('ghToken').value=gh.token;$('auth').classList.add('open')});
     $('authCancel').addEventListener('click',()=>{$('auth').classList.remove('open')});
