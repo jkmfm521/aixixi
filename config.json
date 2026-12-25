@@ -1,0 +1,11 @@
+{
+  "kiss": { "label": "亲亲", "color": "#8faa94" },
+  "love": { "label": "爱爱", "color": "#b5838d" },
+  "mahjong": { "label": "麻将", "color": "#b29563" },
+  "card": { "label": "牌局", "color": "#7f9a8c" },
+  "meet": { "label": "见面", "color": "#9aa7b5" },
+  "period": { "label": "经期", "color": "#a891ad" },
+  "gift": { "label": "礼物", "color": "#b79a6b" },
+  "food": { "label": "美食", "color": "#b29563" },
+  "trip": { "label": "出行", "color": "#7f9a9a" }
+}
