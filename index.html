@@ -1775,6 +1775,17 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     if(!r.ok)throw Error('GitHub '+r.status);
     return await r.json();
   }
+  async function albumGetBytes(path){
+    const j=await albumGet(path);
+    if(!j)throw Error('文件不存在');
+    if(j.content)return fromB64(j.content);
+    if(!j.sha)throw Error('云端文件读取失败');
+    const r=await fetch('https://api.github.com/repos/'+gh.repo+'/git/blobs/'+j.sha,{headers:ghHead(),cache:'no-store'});
+    if(!r.ok)throw Error('GitHub '+r.status);
+    const b=await r.json();
+    if(!b.content)throw Error('文件过大或读取失败');
+    return fromB64(b.content);
+  }
   async function albumPut(path,content,msg,sha){
     const body={message:msg,content:toB64(content),branch:gh.branch};
     if(sha)body.sha=sha;
@@ -1821,9 +1832,7 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
   }
   function albumSize(n){return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.ceil((n||0)/1024)+' KB'}
   async function albumLoadThumb(m){
-    const j=await albumGet('media/'+m.id+'.bin');
-    if(!j)throw Error('文件不存在');
-    const plain=await albumDecBytes(fromB64(j.content),albumPwd);
+    const plain=await albumDecBytes(await albumGetBytes('media/'+m.id+'.bin'),albumPwd);
     albumUrls[m.id]=URL.createObjectURL(new Blob([plain],{type:m.type||'application/octet-stream'}));
   }
   function albumRender(){
@@ -1857,8 +1866,7 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     try{
       let url=albumUrls[id];
       if(!url){
-        const j=await albumGet('media/'+m.id+'.bin');if(!j)throw Error('文件不存在');
-        const plain=await albumDecBytes(fromB64(j.content),albumPwd);
+        const plain=await albumDecBytes(await albumGetBytes('media/'+m.id+'.bin'),albumPwd);
         url=URL.createObjectURL(new Blob([plain],{type:m.type||'application/octet-stream'}));
         albumUrls[id]=url;
       }
@@ -1883,7 +1891,7 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
         if(f.size>ALBUM_MAX){toast('「'+f.name+'」超过 50MB，暂不支持');continue}
         const packed=await albumEncBytes(await f.arrayBuffer(),albumPwd);
         const id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-        await albumPut('media/'+id+'.bin',packed,'加密上传 '+f.name);
+        await albumPut('media/'+id+'.bin',packed,'加密上传私密媒体');
         const d=new Date();
         albumList.push({id:id,name:f.name,type:f.type,size:f.size,
           day:d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),add:Date.now()});
