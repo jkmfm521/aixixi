@@ -353,7 +353,24 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
 .album-viewer .v-name{color:#f6f1eb;font-size:12px;margin:10px 0 12px;text-align:center;word-break:break-all}
 .album-viewer .v-bar{display:flex;gap:10px}
 .album-viewer .btn{background:rgba(255,255,255,.14);color:#f6f1eb;border-color:rgba(255,255,255,.25)}
-@media(max-width:600px){.album-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}}
+.album-folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px}
+.album-folder{
+  border:1px solid var(--line-soft);border-radius:10px;background:var(--card);
+  padding:20px 12px 16px;text-align:center;cursor:pointer;position:relative;
+  transition:transform .18s var(--ease),box-shadow .18s;
+}
+.album-folder:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(61,54,50,.08)}
+.album-folder .fico{font-size:26px;line-height:1;color:var(--rose-deep)}
+.album-folder .fname{font-size:12px;color:var(--ink);margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.album-folder .fdate{font-size:10px;color:var(--faint);margin-top:4px}
+.album-folder .fdel{position:absolute;right:7px;top:7px;border:none;background:none;color:var(--faint);font-size:11px;cursor:pointer;padding:2px 4px}
+.album-folder .fdel:hover{color:var(--rose-deep)}
+.album-sub{margin-top:22px;padding-top:14px;border-top:1px solid var(--line)}
+.album-sub-title{font-family:var(--serif);font-size:15px;color:var(--ink);letter-spacing:.08em;margin:0 0 12px}
+.album-gate.inline{margin-top:8px;padding:26px 20px}
+.album-gate .btn-cancel{display:block;width:100%;max-width:300px;margin:8px auto 0;padding:8px 14px;font-size:12px}
+.album-folder-title{font-family:var(--serif);font-size:14px;color:var(--ink);letter-spacing:.06em}
+@media(max-width:600px){.album-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}.album-folders{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}}
 
 /* ---------- theme switcher ---------- */
 .theme-switch{display:flex;gap:5px;align-items:center}
@@ -841,24 +858,69 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
 
   <section class="album" id="album">
     <div class="album-gate" id="albumGate">
-      <div class="unlock-eyebrow">私密相册 · 独立加锁</div>
+      <div class="unlock-eyebrow">私密相册 · 双层独立加锁</div>
       <h3 id="albumGateTitle">输入相册密码</h3>
-      <p id="albumGateDesc">图片与视频原样加密存储，不压缩、不转码<br>只有知道相册密码的人才能查看</p>
+      <p id="albumGateDesc">先解锁相册目录，再输入各文件夹独立密码查看内容<br>图片与视频原样加密存储，不压缩、不转码</p>
       <input type="password" id="albumPwdInput" placeholder="相册密码" autocomplete="off">
       <input type="password" id="albumPwdConfirm" placeholder="再输一次确认" autocomplete="off" style="display:none">
       <button type="button" id="albumGateBtn">进 入</button>
       <div class="unlock-err" id="albumGateErr"></div>
     </div>
     <div id="albumBody" style="display:none">
-      <h3 class="album-h">私密相册 <small>原样加密 · 不压缩</small></h3>
+      <h3 class="album-h">私密相册 <small>文件夹独立加密 · 原样不压缩</small></h3>
       <div class="album-bar">
-        <button type="button" class="btn primary" id="albumUploadBtn">上传图片 / 视频</button>
-        <input type="file" id="albumFile" accept="image/*,video/*" multiple hidden>
+        <button type="button" class="btn primary" id="albumNewFolderBtn">新建文件夹</button>
         <button type="button" class="btn" id="albumLockBtn">锁定相册</button>
         <span class="album-count" id="albumCount"></span>
       </div>
-      <p class="album-tip">文件在浏览器里用相册密码加密后上传，GitHub 仓库只存密文；单个文件建议 50MB 以内，视频点开时才解密播放，不压缩画质。</p>
-      <div class="album-grid" id="albumGrid"></div>
+      <p class="album-tip">文件夹名称由相册总密码加密；每个文件夹另有独立密码和独立密钥，互不相通。照片视频在浏览器内加密后上传，仓库只存密文；单个文件 50MB 以内，不压缩画质。</p>
+      <div class="album-folders" id="albumFolders"></div>
+
+      <div class="album-gate inline" id="folderCreate" style="display:none">
+        <div class="unlock-eyebrow">新建加密文件夹</div>
+        <h3>设置名称与独立密码</h3>
+        <p>创建后需记住此文件夹密码；以后可在文件夹内修改，无需重新加密照片。</p>
+        <input type="text" id="folderNameInput" placeholder="文件夹名称" autocomplete="off">
+        <input type="password" id="folderPwdInput" placeholder="文件夹密码（至少 8 位）" autocomplete="off">
+        <input type="password" id="folderPwdConfirm" placeholder="再输一次确认" autocomplete="off">
+        <button type="button" id="folderCreateBtn">创 建</button>
+        <button type="button" class="btn btn-cancel" id="folderCreateCancel">取消</button>
+        <div class="unlock-err" id="folderCreateErr"></div>
+      </div>
+
+      <div class="album-sub" id="folderPane" style="display:none">
+        <h4 class="album-sub-title" id="folderTitle"></h4>
+        <div class="album-gate inline" id="folderGate">
+          <div class="unlock-eyebrow">文件夹独立加锁</div>
+          <h3 id="folderGateTitle">输入文件夹密码</h3>
+          <p>此文件夹内容与密码单独加密，与相册总密码无关</p>
+          <input type="password" id="folderPwdGateInput" placeholder="文件夹密码" autocomplete="off">
+          <button type="button" id="folderGateBtn">解 锁</button>
+          <button type="button" class="btn btn-cancel" id="folderBackBtn">← 返回文件夹列表</button>
+          <div class="unlock-err" id="folderGateErr"></div>
+        </div>
+        <div id="folderBody" style="display:none">
+          <div class="album-bar">
+            <button type="button" class="btn primary" id="albumUploadBtn">上传图片 / 视频</button>
+            <input type="file" id="albumFile" accept="image/*,video/*" multiple hidden>
+            <button type="button" class="btn" id="folderRekeyBtn">修改文件夹密码</button>
+            <button type="button" class="btn" id="folderPaneBackBtn">← 全部文件夹</button>
+            <button type="button" class="btn" id="folderDelBtn">删除文件夹</button>
+            <span class="album-count" id="folderCount"></span>
+          </div>
+          <div class="album-gate inline" id="folderRekey" style="display:none">
+            <div class="unlock-eyebrow">修改文件夹密码</div>
+            <h3>只换密码，不重加密照片</h3>
+            <p>新密码将重新包裹此文件夹的数据密钥，其他文件夹不受影响</p>
+            <input type="password" id="rekeyNewInput" placeholder="新密码（至少 8 位）" autocomplete="off">
+            <input type="password" id="rekeyConfirmInput" placeholder="再输一次确认" autocomplete="off">
+            <button type="button" id="rekeySaveBtn">保 存 新 密 码</button>
+            <button type="button" class="btn btn-cancel" id="rekeyCancelBtn">取消</button>
+            <div class="unlock-err" id="rekeyErr"></div>
+          </div>
+          <div class="album-grid" id="albumGrid"></div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -1765,9 +1827,13 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     closeTagMgr();
     await commitTags('标签已保存');
   }
-  /* ---------- 私密相册：原文件 AES-GCM 加密，独立密码 ---------- */
+  /* ---------- 私密相册：文件夹独立密钥 + 原文件 AES-GCM，不压缩 ---------- */
   const ALBUM_INDEX='media/index.json', ALBUM_MAX=50*1024*1024;
-  let albumPwd='', albumList=[], albumIndexSha='', albumUrls={}, albumCurrent=null;
+  let albumPwd='', albumFolders=[], albumIndexSha='', albumUrls={}, albumCurrent=null;
+  let albumFolder=null, folderKey=null, folderPwd='', folderList=[], folderIndexSha='';
+  function albumToday(){const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+  function folderIndexPath(f){return 'media/'+f.id+'/index.json'}
+  function folderMediaPath(f,id){return 'media/'+f.id+'/'+id+'.bin'}
   function albumApi(path){return 'https://api.github.com/repos/'+gh.repo+'/contents/'+path}
   async function albumGet(path){
     const r=await fetch(albumApi(path)+'?ref='+encodeURIComponent(gh.branch),{headers:ghHead(),cache:'no-store'});
@@ -1797,49 +1863,111 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     const r=await fetch(albumApi(path),{method:'DELETE',headers:ghHead({'Content-Type':'application/json'}),body:JSON.stringify({message:'删除私密相册文件',sha,branch:gh.branch})});
     if(!r.ok)throw Error('删除失败 '+r.status);
   }
-  async function albumEncBytes(buf,pwd){
-    const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
-    const key=await deriveKey(pwd,toB64(salt));
+  async function albumEncBytes(buf,key){
+    const iv=crypto.getRandomValues(new Uint8Array(12));
     const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,buf));
-    const out=new Uint8Array(28+ct.length);out.set(salt,0);out.set(iv,16);out.set(ct,28);
+    const out=new Uint8Array(12+ct.length);out.set(iv,0);out.set(ct,12);
     return out;
   }
-  async function albumDecBytes(packed,pwd){
+  async function albumDecBytes(packed,key){
+    if(!packed||packed.length<28)throw Error('文件损坏');
+    return await crypto.subtle.decrypt({name:'AES-GCM',iv:packed.slice(0,12)},key,packed.slice(12));
+  }
+  async function albumDecLegacy(packed,pwd){
     if(!packed||packed.length<44)throw Error('文件损坏');
     const key=await deriveKey(pwd,toB64(packed.slice(0,16)));
     return await crypto.subtle.decrypt({name:'AES-GCM',iv:packed.slice(16,28)},key,packed.slice(28));
   }
-  async function albumReadIndex(pwd){
-    const j=await albumGet(ALBUM_INDEX);
-    if(!j)return null;
-    const pkg=JSON.parse(decodeB64(j.content));
+  async function encJson(obj,key){
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,TE.encode(JSON.stringify(obj))));
+    return {alg:'AES-GCM',iv:toB64(iv),ct:toB64(ct)};
+  }
+  async function decJson(pkg,key){
+    if(!pkg||pkg.alg!=='AES-GCM'||!pkg.iv||!pkg.ct)throw Error('清单格式不正确');
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:fromB64(pkg.iv)},key,fromB64(pkg.ct))));
+  }
+  async function makeFolderKey(){
+    const raw=crypto.getRandomValues(new Uint8Array(32));
+    return {raw,key:await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])};
+  }
+  async function wrapFolderKey(raw,pwd){
+    const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+    const kek=await deriveKey(pwd,toB64(salt));
+    const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},kek,raw));
+    return {salt:toB64(salt),wrap:{iv:toB64(iv),ct:toB64(ct)}};
+  }
+  async function unwrapFolderKey(f,pwd){
+    const kek=await deriveKey(pwd,f.salt);
+    const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:fromB64(f.wrap.iv)},kek,fromB64(f.wrap.ct));
+    return {raw,key:await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])};
+  }
+  async function albumReadRoot(pwd){
+    const j=await albumGet(ALBUM_INDEX);if(!j)return null;
+    const raw=j.content?fromB64(j.content):await albumGetBytes(ALBUM_INDEX);
+    const pkg=JSON.parse(new TextDecoder().decode(raw));
     const plain=await decryptPkg(pkg,pwd);
     return {list:Array.isArray(plain)?plain:[],sha:j.sha};
   }
-  async function albumWriteIndex(list,pwd,sha){
+  async function albumWriteRoot(list,pwd,sha){
     const pkg=await encryptObj(list,pwd);
-    return await albumPut(ALBUM_INDEX,new TextEncoder().encode(JSON.stringify(pkg)),'更新私密相册清单',sha);
+    return await albumPut(ALBUM_INDEX,TE.encode(JSON.stringify(pkg)),'更新私密相册清单',sha);
+  }
+  async function folderReadIndex(f,key){
+    const j=await albumGet(folderIndexPath(f));if(!j)return null;
+    const raw=j.content?fromB64(j.content):await albumGetBytes(folderIndexPath(f));
+    const list=await decJson(JSON.parse(new TextDecoder().decode(raw)),key);
+    return {list:Array.isArray(list)?list:[],sha:j.sha};
+  }
+  async function folderWriteIndex(f,list,key,sha){
+    const pkg=await encJson(list,key);
+    return await albumPut(folderIndexPath(f),TE.encode(JSON.stringify(pkg)),'更新私密文件夹清单',sha);
   }
   function albumRevoke(){
     Object.keys(albumUrls).forEach(id=>{try{URL.revokeObjectURL(albumUrls[id])}catch(e){}});
     albumUrls={};
   }
   function albumLock(){
-    albumPwd='';albumList=[];albumIndexSha='';albumCurrent=null;
-    albumRevoke();$('albumViewer').classList.remove('on');$('albumMedia').innerHTML='';
+    albumPwd='';albumFolders=[];albumIndexSha='';albumCurrent=null;
+    albumFolder=null;folderKey=null;folderPwd='';folderList=[];folderIndexSha='';
+    albumRevoke();albumClose();
     $('albumBody').style.display='none';$('albumGate').style.display='';
+    $('folderPane').style.display='none';$('folderCreate').style.display='none';$('folderRekey').style.display='none';
     $('albumPwdInput').value='';$('albumPwdConfirm').value='';
   }
   function albumSize(n){return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.ceil((n||0)/1024)+' KB'}
+  async function albumMigrateLegacy(pwd,root){
+    if(!gh.token)throw Error('升级相册结构需要在「管理」里填入 Token');
+    const old=root.list, fk=await makeFolderKey();
+    const entry=Object.assign({id:'f_default',name:'默认相册',day:albumToday()},await wrapFolderKey(fk.raw,pwd));
+    const migrated=[];
+    for(let i=0;i<old.length;i++){
+      const m=old[i],p=folderMediaPath(entry,m.id);
+      if(!await albumGet(p)){
+        const plain=await albumDecLegacy(await albumGetBytes('media/'+m.id+'.bin'),pwd);
+        await albumPut(p,await albumEncBytes(plain,fk.key),'加密迁移私密媒体');
+      }
+      migrated.push(m);toast('正在加密升级相册 '+ (i+1)+'/'+old.length);
+    }
+    const r=await folderReadIndex(entry,fk.key);
+    const sha=r?r.sha:'';
+    await folderWriteIndex(entry,migrated,fk.key,sha);
+    const rootSha=await albumWriteRoot([entry],pwd,root.sha);
+    for(const m of old){
+      const j=await albumGet('media/'+m.id+'.bin');
+      if(j)await albumDel('media/'+m.id+'.bin',j.sha);
+    }
+    return {list:[entry],sha:rootSha};
+  }
   async function albumLoadThumb(m){
-    const plain=await albumDecBytes(await albumGetBytes('media/'+m.id+'.bin'),albumPwd);
+    const plain=await albumDecBytes(await albumGetBytes(folderMediaPath(albumFolder,m.id)),folderKey);
     albumUrls[m.id]=URL.createObjectURL(new Blob([plain],{type:m.type||'application/octet-stream'}));
   }
   function albumRender(){
     const el=$('albumGrid'),isV=m=>/^video\//.test(m.type||'');
-    $('albumCount').textContent=albumList.length+' 项';
-    if(!albumList.length){el.innerHTML='<div class="album-empty">还没有照片或视频<br>点上方「上传图片 / 视频」添加第一份回忆</div>';return}
-    const sorted=albumList.slice().sort((a,b)=>(b.day||'').localeCompare(a.day||'')||(b.add||0)-(a.add||0));
+    $('folderCount').textContent=folderList.length+' 项';
+    if(!folderList.length){el.innerHTML='<div class="album-empty">这个文件夹还没有照片或视频<br>点上方「上传图片 / 视频」添加第一份回忆</div>';return}
+    const sorted=folderList.slice().sort((a,b)=>(b.day||'').localeCompare(a.day||'')||(b.add||0)-(a.add||0));
     el.innerHTML=sorted.map(m=>{
       const url=albumUrls[m.id];
       const inner=isV(m)
@@ -1862,11 +1990,11 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     });
   }
   async function albumOpen(id){
-    const m=albumList.find(x=>x.id===id);if(!m)return;
+    const m=folderList.find(x=>x.id===id);if(!m)return;
     try{
       let url=albumUrls[id];
       if(!url){
-        const plain=await albumDecBytes(await albumGetBytes('media/'+m.id+'.bin'),albumPwd);
+        const plain=await albumDecBytes(await albumGetBytes(folderMediaPath(albumFolder,id)),folderKey);
         url=URL.createObjectURL(new Blob([plain],{type:m.type||'application/octet-stream'}));
         albumUrls[id]=url;
       }
@@ -1880,6 +2008,7 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
   }
   function albumClose(){$('albumViewer').classList.remove('on');$('albumMedia').innerHTML='';albumCurrent=null}
   async function albumUpload(files){
+    if(!albumFolder||!folderKey){toast('请先解锁文件夹');return}
     if(!gh.token){toast('请点右上角「管理」填入 GitHub Token 后再上传');return}
     const arr=[].slice.call(files);if(!arr.length)return;
     const btn=$('albumUploadBtn');btn.disabled=true;
@@ -1889,33 +2018,125 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
         const f=arr[i];
         if(!/^(image|video)\//.test(f.type||'')){toast('「'+f.name+'」不是图片或视频');continue}
         if(f.size>ALBUM_MAX){toast('「'+f.name+'」超过 50MB，暂不支持');continue}
-        const packed=await albumEncBytes(await f.arrayBuffer(),albumPwd);
+        const packed=await albumEncBytes(await f.arrayBuffer(),folderKey);
         const id='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-        await albumPut('media/'+id+'.bin',packed,'加密上传私密媒体');
+        await albumPut(folderMediaPath(albumFolder,id),packed,'加密上传私密媒体');
         const d=new Date();
-        albumList.push({id:id,name:f.name,type:f.type,size:f.size,
+        folderList.push({id:id,name:f.name,type:f.type,size:f.size,
           day:d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),add:Date.now()});
         ok++;toast('已加密上传 '+ok+'/'+arr.length);
       }
-      if(ok){albumIndexSha=await albumWriteIndex(albumList,albumPwd,albumIndexSha);albumRender()}
+      if(ok){folderIndexSha=await folderWriteIndex(albumFolder,folderList,folderKey,folderIndexSha);albumRender()}
       if(ok===arr.length&&ok>0)toast('全部加密上传完成，原文件未压缩');
     }catch(e){toast('上传失败：'+e.message+'（已上传的会保留）')}
     finally{btn.disabled=false;$('albumFile').value=''}
   }
   async function albumDelete(id){
     if(!gh.token){toast('删除云端文件需要先在「管理」里填 Token');return}
-    const m=albumList.find(x=>x.id===id);if(!m)return;
+    const m=folderList.find(x=>x.id===id);if(!m)return;
     if(!confirm('删除「'+m.name+'」？云端密文文件也会一并删除'))return;
     try{
-      const j=await albumGet('media/'+id+'.bin');
-      if(j)await albumDel('media/'+id+'.bin',j.sha);
-      albumList=albumList.filter(x=>x.id!==id);
-      albumIndexSha=await albumWriteIndex(albumList,albumPwd,albumIndexSha);
+      const p=folderMediaPath(albumFolder,id),j=await albumGet(p);
+      if(j)await albumDel(p,j.sha);
+      folderList=folderList.filter(x=>x.id!==id);
+      folderIndexSha=await folderWriteIndex(albumFolder,folderList,folderKey,folderIndexSha);
       if(albumUrls[id]){try{URL.revokeObjectURL(albumUrls[id])}catch(e){}delete albumUrls[id]}
       albumRender();toast('已删除');
     }catch(e){toast('删除失败：'+e.message)}
   }
+  function albumRenderFolders(){
+    $('albumCount').textContent=albumFolders.length+' 个文件夹';
+    const el=$('albumFolders');
+    if(!albumFolders.length){el.innerHTML='<div class="album-empty">还没有文件夹<br>点上方「新建文件夹」创建第一个加密相册</div>';return}
+    const ico='<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.2l1.8 2h9A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5v-11z"/></svg>';
+    el.innerHTML=albumFolders.map(f=>'<div class="album-folder" data-fid="'+esc(f.id)+'">'+
+      '<div class="fico">'+ico+'</div><div class="fname" title="'+esc(f.name)+'">'+esc(f.name)+'</div>'+
+      '<div class="fdate">'+esc((f.day||'').slice(0,10))+'</div></div>').join('');
+  }
+  function folderOpen(fid){
+    const f=albumFolders.find(x=>x.id===fid);if(!f)return;
+    albumFolder=f;folderKey=null;folderPwd='';folderList=[];folderIndexSha='';albumRevoke();albumClose();
+    $('folderCreate').style.display='none';$('folderRekey').style.display='none';
+    $('folderPane').style.display='';$('folderTitle').textContent='相册文件夹 · '+f.name;
+    $('folderGate').style.display='';$('folderBody').style.display='none';
+    $('folderPwdGateInput').value='';$('folderGateErr').textContent='';
+  }
+  function folderBack(){
+    albumFolder=null;folderKey=null;folderPwd='';folderList=[];folderIndexSha='';albumRevoke();albumClose();
+    $('folderPane').style.display='none';$('folderRekey').style.display='none';albumRenderFolders();
+  }
+  async function folderUnlock(){
+    if(!albumFolder)return;
+    const pwd=$('folderPwdGateInput').value;
+    if(!pwd){$('folderGateErr').textContent='请输入文件夹密码';return}
+    $('folderGateBtn').disabled=true;$('folderGateErr').textContent='验证中…';
+    try{
+      const k=await unwrapFolderKey(albumFolder,pwd);
+      const r=await folderReadIndex(albumFolder,k.key);
+      if(!r)throw Error('文件夹清单不存在');
+      folderKey=k.key;folderPwd=pwd;folderList=r.list;folderIndexSha=r.sha;
+      $('folderGate').style.display='none';$('folderBody').style.display='';
+      albumRender();
+    }catch(e){$('folderGateErr').textContent='文件夹密码不对，或数据已损坏';$('folderPwdGateInput').value=''}
+    finally{$('folderGateBtn').disabled=false}
+  }
+  async function folderCreate(){
+    const name=$('folderNameInput').value.trim(),pwd=$('folderPwdInput').value,cf=$('folderPwdConfirm').value;
+    if(!name){$('folderCreateErr').textContent='请输入文件夹名称';return}
+    if(pwd.length<8){$('folderCreateErr').textContent='文件夹密码至少 8 位';return}
+    if(pwd!==cf){$('folderCreateErr').textContent='两次输入不一致';return}
+    if(!gh.token){$('folderCreateErr').textContent='请先在右上角「管理」填入 GitHub Token';return}
+    $('folderCreateBtn').disabled=true;$('folderCreateErr').textContent='正在加密创建…';
+    try{
+      const fk=await makeFolderKey();
+      const id='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      const f=Object.assign({id,name,day:albumToday()},await wrapFolderKey(fk.raw,pwd));
+      await folderWriteIndex(f,[],fk.key,'');
+      albumIndexSha=await albumWriteRoot(albumFolders.concat([f]),albumPwd,albumIndexSha);
+      albumFolders.push(f);
+      $('folderCreate').style.display='none';$('folderCreateErr').textContent='';
+      $('folderNameInput').value='';$('folderPwdInput').value='';$('folderPwdConfirm').value='';
+      albumRenderFolders();toast('加密文件夹已创建，请记牢密码');
+    }catch(e){$('folderCreateErr').textContent='创建失败：'+e.message}
+    finally{$('folderCreateBtn').disabled=false}
+  }
+  async function folderRekey(){
+    const np=$('rekeyNewInput').value,cf=$('rekeyConfirmInput').value;
+    if(np.length<8){$('rekeyErr').textContent='新密码至少 8 位';return}
+    if(np!==cf){$('rekeyErr').textContent='两次输入不一致';return}
+    if(!gh.token){$('rekeyErr').textContent='请先填入 GitHub Token';return}
+    $('rekeySaveBtn').disabled=true;$('rekeyErr').textContent='正在更新…';
+    try{
+      const raw=(await unwrapFolderKey(albumFolder,folderPwd)).raw;
+      const f=Object.assign({},albumFolder,await wrapFolderKey(raw,np));
+      const i=albumFolders.findIndex(x=>x.id===f.id);
+      albumFolders[i]=f;albumFolder=f;
+      albumIndexSha=await albumWriteRoot(albumFolders,albumPwd,albumIndexSha);
+      folderPwd=np;
+      $('folderRekey').style.display='none';$('rekeyErr').textContent='';
+      $('rekeyNewInput').value='';$('rekeyConfirmInput').value='';
+      toast('文件夹密码已更新，照片无需重新加密');
+    }catch(e){$('rekeyErr').textContent='修改失败：'+e.message}
+    finally{$('rekeySaveBtn').disabled=false}
+  }
+  async function folderDelete(){
+    if(!albumFolder||!folderKey)return;
+    if(!confirm('删除文件夹「'+albumFolder.name+'」及里面全部 '+folderList.length+' 项？云端密文会一并删除'))return;
+    if(!gh.token){toast('删除云端文件需要先在「管理」里填 Token');return}
+    try{
+      for(const m of folderList){
+        const p=folderMediaPath(albumFolder,m.id),j=await albumGet(p);
+        if(j)await albumDel(p,j.sha);
+      }
+      const ji=await albumGet(folderIndexPath(albumFolder));
+      if(ji)await albumDel(folderIndexPath(albumFolder),ji.sha);
+      albumFolders=albumFolders.filter(x=>x.id!==albumFolder.id);
+      albumIndexSha=await albumWriteRoot(albumFolders,albumPwd,albumIndexSha);
+      folderBack();toast('文件夹已删除');
+    }catch(e){toast('删除失败：'+e.message)}
+  }
   async function albumGate(){
+    albumLock();
     let init=false;
     try{const j=await albumGet(ALBUM_INDEX);init=!!j}catch(e){}
     $('albumGateTitle').textContent=init?'输入相册密码':'设置相册密码';
@@ -1934,23 +2155,29 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
       if(!gh.token){$('albumGateErr').textContent='请先在右上角「管理」填入 GitHub Token';return}
       $('albumGateBtn').disabled=true;$('albumGateErr').textContent='正在加密创建…';
       try{
-        albumIndexSha=await albumWriteIndex([],pwd,'');
-        albumPwd=pwd;albumList=[];albumRevoke();
+        albumIndexSha=await albumWriteRoot([],pwd,'');
+        albumPwd=pwd;albumFolders=[];albumRevoke();
         $('albumGate').style.display='none';$('albumBody').style.display='';
-        albumRender();toast('相册密码已设置，请记牢');
+        albumRenderFolders();toast('相册密码已设置，请再新建文件夹并设置独立密码');
       }catch(e){$('albumGateErr').textContent='创建失败：'+e.message}
       finally{$('albumGateBtn').disabled=false}
       return;
     }
     $('albumGateBtn').disabled=true;$('albumGateErr').textContent='验证中…';
     try{
-      const r=await albumReadIndex(pwd);
+      const r=await albumReadRoot(pwd);
       if(!r)throw Error('相册清单不存在');
-      albumPwd=pwd;albumList=r.list;albumIndexSha=r.sha;albumRevoke();
+      let list=r.list,sha=r.sha,migrated=false;
+      if(list.length&&!list[0].wrap){
+        if(!gh.token)throw Error('首次升级相册结构需要在「管理」里填入 Token');
+        const m=await albumMigrateLegacy(pwd,r);list=m.list;sha=m.sha;migrated=true;
+      }
+      albumPwd=pwd;albumFolders=list;albumIndexSha=sha;albumRevoke();
       $('albumGate').style.display='none';$('albumBody').style.display='';
-      albumRender();
+      albumRenderFolders();
+      if(migrated)toast('原有照片已加密移入「默认相册」，密码同相册总密码');
     }catch(e){
-      $('albumGateErr').textContent='相册密码不对，或数据已损坏';
+      $('albumGateErr').textContent='相册密码不对，或数据已损坏：'+e.message;
       $('albumPwdInput').value='';$('albumPwdConfirm').value='';
     }finally{$('albumGateBtn').disabled=false}
   }
@@ -2046,6 +2273,28 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     $('albumGateBtn').addEventListener('click',albumSubmit);
     $('albumPwdInput').addEventListener('keydown',e=>{if(e.key==='Enter')albumSubmit()});
     $('albumPwdConfirm').addEventListener('keydown',e=>{if(e.key==='Enter')albumSubmit()});
+    $('albumNewFolderBtn').addEventListener('click',()=>{
+      $('folderCreate').style.display=$('folderCreate').style.display==='none'?'':'none';
+      $('folderCreateErr').textContent='';
+      if($('folderCreate').style.display!=='none')$('folderNameInput').focus();
+    });
+    $('folderCreateCancel').addEventListener('click',()=>{$('folderCreate').style.display='none'});
+    $('folderCreateBtn').addEventListener('click',folderCreate);
+    ['folderNameInput','folderPwdInput','folderPwdConfirm'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')folderCreate()}));
+    $('albumFolders').addEventListener('click',e=>{const f=e.target.closest('.album-folder');if(f)folderOpen(f.dataset.fid)});
+    $('folderBackBtn').addEventListener('click',folderBack);
+    $('folderPaneBackBtn').addEventListener('click',folderBack);
+    $('folderGateBtn').addEventListener('click',folderUnlock);
+    $('folderPwdGateInput').addEventListener('keydown',e=>{if(e.key==='Enter')folderUnlock()});
+    $('folderRekeyBtn').addEventListener('click',()=>{
+      $('folderRekey').style.display=$('folderRekey').style.display==='none'?'':'none';
+      $('rekeyErr').textContent='';
+      if($('folderRekey').style.display!=='none')$('rekeyNewInput').focus();
+    });
+    $('rekeyCancelBtn').addEventListener('click',()=>{$('folderRekey').style.display='none'});
+    $('rekeySaveBtn').addEventListener('click',folderRekey);
+    ['rekeyNewInput','rekeyConfirmInput'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter')folderRekey()}));
+    $('folderDelBtn').addEventListener('click',folderDelete);
     $('albumLockBtn').addEventListener('click',()=>{albumLock();albumGate();toast('相册已锁定')});
     $('albumUploadBtn').addEventListener('click',()=>$('albumFile').click());
     $('albumFile').addEventListener('change',e=>{albumUpload(e.target.files)});
