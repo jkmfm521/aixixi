@@ -1690,11 +1690,11 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     if(!pwd){err.textContent='请输入密码';return}
     btn.disabled=true;btn.textContent='解开中…';err.textContent='';
     try{
-      // 优先云端最新密文，避免本机旧密码缓存挡住换密钥后的新密码；离线时回退内嵌/本地缓存
+      // 只用最新密文（页面内嵌 / 云端）解锁，避免本机旧密钥缓存让旧密码继续有效
       const cands=[];
-      try{const cp=await cloudRead();if(cp&&cp.alg==='AES-GCM')cands.push(cp)}catch(e){}
       if(window.ENCRYPTED_DATA&&window.ENCRYPTED_DATA.alg==='AES-GCM')cands.push(window.ENCRYPTED_DATA);
-      const lp=loadPkg();if(lp&&lp.alg==='AES-GCM')cands.push(lp);
+      try{const cp=await cloudRead();if(cp&&cp.alg==='AES-GCM')cands.push(cp)}catch(e){}
+      if(!cands.length){const lp=loadPkg();if(lp&&lp.alg==='AES-GCM')cands.push(lp)}
       const seen={},pkgs=[];
       for(const c of cands){const k=c.salt+'|'+c.ct;if(!seen[k]){seen[k]=1;pkgs.push(c)}}
       err.textContent='解密中…';
