@@ -483,10 +483,6 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
 .color-line input[type=color]{width:42px;height:34px;padding:2px;cursor:pointer}
 .color-line input[type=text]{width:130px;flex:0 1 auto;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:#fffdf9;font-size:12px;font-family:ui-monospace,monospace}
 .color-line .color-hint{font-size:10px;color:var(--faint);letter-spacing:.04em;white-space:nowrap}
-.gm-line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.gm-line span{font-size:12px;color:var(--ink-soft)}
-.gm-line input[type=number]{width:88px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;font-size:13px;outline:none}
-.gm-line input[type=number]:focus{border-color:var(--rose)}
 .swatches{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:9px}
 .swatches button{
   width:26px;height:26px;border-radius:50%;border:1px solid var(--line);
@@ -727,7 +723,7 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
         <div class="ledger-panel on" id="panelTable"><div class="ledger-scroll" id="ledgerScroll"></div></div>
         <div class="ledger-panel" id="panelTrend"><div class="chart-wrap" id="chartTrend"></div></div>
         <div class="ledger-panel" id="panelBar"><div class="chart-wrap" id="chartBar"></div></div>
-        <p class="ledger-note">时长单位小时 · 爱爱=粉底或正文/标签含爱爱 · 对局=五子棋总局数，西西胜／咚咚胜分记胜负 · 西西 x ／ 咚咚 d 输赢正数为赢、负数为输，单位元 · 点西西／咚咚／合计／对局看当月逐日明细</p>
+        <p class="ledger-note">时长单位小时 · 爱爱=粉底或正文/标签含爱爱 · 西西 x ／ 咚咚 d 输赢正数为赢、负数为输，单位元 · 点西西／咚咚／合计看当月逐日明细</p>
       </div>
     </div>
   </header>
@@ -859,7 +855,6 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
       <div class="field"><label for="fHours">相处时长（小时）</label><input type="number" id="fHours" step="0.1" min="0" placeholder="0"></div>
       <div class="field"><label for="fX">西西麻将输赢（赢正 / 输负）</label><input type="number" id="fX" step="1" placeholder="0"></div>
       <div class="field"><label for="fD">咚咚麻将输赢（赢正 / 输负）</label><input type="number" id="fD" step="1" placeholder="0"></div>
-      <div class="field wide"><label>五子棋对局（胜局数）</label><div class="gm-line"><span>西西胜</span><input type="number" id="fGmW" min="0" step="1" placeholder="0"><span>咚咚胜</span><input type="number" id="fGmL" min="0" step="1" placeholder="0"></div></div>
       <div class="field wide"><label>背景色</label><div class="swatches" id="bgSwatches"></div><div class="color-line"><input type="color" id="fColor" value="#ffffff"><input type="text" id="fBg" placeholder="#ffffff"><span class="color-hint">自定义</span></div></div>
       <div class="field wide"><label>标签</label><div class="tag-picker" id="tagPicker"></div></div>
     </div>
@@ -1136,32 +1131,25 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
   }
 
   function stats(){
-    const s={records:0,meet:0,hours:0,mahjong:0,love:0,gm:0,gmW:0,gmL:0,x:0,d:0,xw:0,xl:0,dw:0,dl:0,tags:{},byMonth:{}};
+    const s={records:0,meet:0,hours:0,mahjong:0,love:0,x:0,d:0,xw:0,xl:0,dw:0,dl:0,tags:{},byMonth:{}};
     Object.keys(data).forEach(k=>{
       const it=data[k]||{};s.records++;
       const h=Number(it.hours)||0;s.hours+=h;
       if(isMeet(it))s.meet++;
       (Array.isArray(it.tags)?it.tags:[]).forEach(t=>s.tags[t]=(s.tags[t]||0)+1);
-      const love=isLove(it),gw=Math.max(0,Number(it.gmW)||0),gl=Math.max(0,Number(it.gmL)||0);
+      const love=isLove(it);
       if((it.tags||[]).indexOf('mahjong')>-1)s.mahjong++;
       if(love)s.love++;
-      s.gmW+=gw;s.gmL+=gl;s.gm+=gw+gl;
       if(it.x!==undefined&&it.x!==null&&it.x!==''){const n=Number(it.x)||0;s.x+=n;if(n>0)s.xw++;else if(n<0)s.xl++}
       if(it.d!==undefined&&it.d!==null&&it.d!==''){const n=Number(it.d)||0;s.d+=n;if(n>0)s.dw++;else if(n<0)s.dl++}
-      const mk=k.slice(0,7);if(!s.byMonth[mk])s.byMonth[mk]={days:0,meet:0,hours:0,mahjong:0,love:0,gm:0,gmW:0,gmL:0,x:0,d:0};
+      const mk=k.slice(0,7);if(!s.byMonth[mk])s.byMonth[mk]={days:0,meet:0,hours:0,mahjong:0,love:0,x:0,d:0};
       const m=s.byMonth[mk];
       m.days++;m.hours+=h;if(isMeet(it))m.meet++;
       if((it.tags||[]).indexOf('mahjong')>-1)m.mahjong++;
       if(love)m.love++;
-      m.gmW+=gw;m.gmL+=gl;m.gm+=gw+gl;
       m.x+=Number(it.x)||0;m.d+=Number(it.d)||0;
     });
     return s;
-  }
-  function gameCell(o,mk){
-    const w=Math.max(0,Number(o.gmW)||0),l=Math.max(0,Number(o.gmL)||0);
-    const c=(v,key)=>'<td class="'+(v?'money-cell':'muted money-cell')+'"'+(mk?' data-mk="'+mk+'" data-key="'+key+'"':'')+'>'+v+'</td>';
-    return c(w+l,'gm')+c(w,'gmW')+c(l,'gmL');
   }
   function renderLedger(){
     const s=stats();
@@ -1169,9 +1157,9 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     const plain=n=>'<td>'+fmt(n)+'</td>';
     const rows=months.map(mk=>{
       const m=s.byMonth[mk],p=mk.split('-');
-      return '<tr><td>'+p[0]+'年'+Number(p[1])+'月</td>'+plain(m.days)+plain(m.meet)+plain(num(m.hours))+plain(m.mahjong)+plain(m.love)+gameCell(m,mk)+cellHtml(m.x,mk,'x')+cellHtml(m.d,mk,'d')+cellHtml(m.x+m.d,mk,'sum')+'</tr>';
+      return '<tr><td>'+p[0]+'年'+Number(p[1])+'月</td>'+plain(m.days)+plain(m.meet)+plain(num(m.hours))+plain(m.mahjong)+plain(m.love)+cellHtml(m.x,mk,'x')+cellHtml(m.d,mk,'d')+cellHtml(m.x+m.d,mk,'sum')+'</tr>';
     }).join('');
-    $('ledgerScroll').innerHTML='<table class="ledger-table"><thead><tr><th>月份</th><th>日记</th><th>相见</th><th>时长</th><th>麻将</th><th>爱爱</th><th>对局</th><th>西西胜</th><th>咚咚胜</th><th>西西</th><th>咚咚</th><th>合计</th></tr></thead><tbody>'+(rows||'<tr><td colspan="12" style="text-align:center;color:var(--faint)">暂无记录</td></tr>')+'</tbody><tfoot><tr><td>累计</td>'+plain(s.records)+plain(s.meet)+plain(num(s.hours))+plain(s.mahjong)+plain(s.love)+gameCell(s,'')+cellHtml(s.x)+cellHtml(s.d)+cellHtml(s.x+s.d)+'</tr></tfoot></table>';
+    $('ledgerScroll').innerHTML='<table class="ledger-table"><thead><tr><th>月份</th><th>日记</th><th>相见</th><th>时长</th><th>麻将</th><th>爱爱</th><th>西西</th><th>咚咚</th><th>合计</th></tr></thead><tbody>'+(rows||'<tr><td colspan="9" style="text-align:center;color:var(--faint)">暂无记录</td></tr>')+'</tbody><tfoot><tr><td>累计</td>'+plain(s.records)+plain(s.meet)+plain(num(s.hours))+plain(s.mahjong)+plain(s.love)+cellHtml(s.x)+cellHtml(s.d)+cellHtml(s.x+s.d)+'</tr></tfoot></table>';
   }
   function cellHtml(n,mk,key){
     const cls=n===0?'muted':(n>0?'win':'lose');
@@ -1184,8 +1172,7 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
   const CHART_SERIES=[
     {key:'meet',label:'相见',color:'var(--sage)'},
     {key:'love',label:'爱爱',color:'var(--rose)'},
-    {key:'mahjong',label:'麻将',color:'var(--gold)'},
-    {key:'gm',label:'五子棋',color:'var(--slate)'}
+    {key:'mahjong',label:'麻将',color:'var(--gold)'}
   ];
   const chartHidden={};
   let chartTipEl=null;
@@ -1209,7 +1196,6 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     return '<div class="tip-h">'+p[0]+'年'+Number(p[1])+'月</div>'+
       '<div class="tip-sub">日记 '+m.days+' 篇 · 时长 '+fmt(num(m.hours||0))+' 小时</div>'+
       CHART_SERIES.map(a=>'<div class="tip-row"><span><i class="sw" style="background:'+a.color+'"></i>'+a.label+'</span><b>'+(m[a.key]||0)+'</b></div>').join('')+
-      '<div class="tip-sub" style="margin-top:-2px">五子棋：西西胜 '+(m.gmW||0)+' · 咚咚胜 '+(m.gmL||0)+'</div>'+
       '<div class="tip-money"><div class="tip-row"><span>西西</span><b>'+money(m.x||0)+'</b></div>'+
       '<div class="tip-row"><span>咚咚</span><b>'+money(m.d||0)+'</b></div>'+
       '<div class="tip-row"><span>合计</span><b>'+money((m.x||0)+(m.d||0))+'</b></div></div>'+
@@ -1428,8 +1414,7 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
       '<span><b>'+s.records+'</b> 篇日记</span><span class="sep">·</span>'+
       '<span><b>'+s.meet+'</b> 次相见</span><span class="sep">·</span>'+
       '<span><b>'+fmt(num(s.hours))+'</b> 小时相伴</span><span class="sep">·</span>'+
-      '<span><b>'+s.mahjong+'</b> 场麻将</span>'+
-      (s.gm?'<span class="sep">·</span><span><b>'+s.gm+'</b> 局五子棋</span>':'');
+      '<span><b>'+s.mahjong+'</b> 场麻将</span>';
     const cur=$('filter').value;
     $('filter').innerHTML='<option value="all">全部</option>'+Object.keys(TAGS).filter(t=>s.tags[t]).map(t=>'<option value="'+t+'">'+TAGS[t].label+'（'+s.tags[t]+'）</option>').join('');
     $('filter').value=cur||'all';
@@ -1448,8 +1433,6 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     el.innerHTML='<div class="month-note">'+year+' 年 '+(month+1)+' 月 · 共 '+keys.length+' 篇</div>'+keys.map((k,i)=>{
       const it=data[k],d=new Date(k+'T00:00:00'),n=dayNo(k);
       const facts=[];if(it.hours)facts.push('<span class="meta">'+fmt(it.hours)+' 小时</span>');
-      const gw=Number(it.gmW)||0,gl=Number(it.gmL)||0;
-      if(gw||gl)facts.push('<span class="meta">五子棋 '+gw+' : '+gl+'</span>');
       facts.push(moneyBits(it));
       return '<article class="entry" data-date="'+k+'" data-kind="'+kind(it)+'" style="animation-delay:'+Math.min(i*12,200)+'ms">'+
         '<span class="entry-mark"></span>'+
@@ -1480,20 +1463,6 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     }
     const cal=$('calendar');cal.innerHTML='';cal.appendChild(frag);
   }
-  function todayKey(){const n=new Date();return n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate())}
-  async function recordGame(who,k){
-    if(!admin||!unlocked)return;
-    k=k||todayKey();const it=data[k]||{};
-    if(who==='w')it.gmW=(Number(it.gmW)||0)+1;else it.gmL=(Number(it.gmL)||0)+1;
-    data[k]=it;render();
-    const whoName=who==='w'?'西西':'咚咚';
-    if(gh.token){
-      await pushNow(true);
-      toast('已记入 '+k+'：'+whoName+'胜一局'+(pending?'（未推送成功，已存本机）':''));
-    }else{
-      await persistLocal();setPending(true);toast('已记入 '+k+'：'+whoName+'胜一局（仅存本机）');
-    }
-  }
   function render(){
     renderOverview();$('monthLabel').textContent=year+'年'+(month+1)+'月';
     if(view==='stream')renderStream();else if(view==='recall')renderRecall();else if(view==='album'){}else renderCalendar();
@@ -1503,10 +1472,8 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     const it=data[k]||{};
     $('modalDate').textContent=k;$('modalSeq').textContent='第 '+dayNo(k)+' 天 · 自 '+START;
     $('modalTags').innerHTML=badges(it);$('modalText').innerHTML=safeText(it.text||'（暂无文字）');
-    const gw=Number(it.gmW)||0,gl=Number(it.gmL)||0;
     $('modalFacts').innerHTML=
       '<div class="fact">相处时长<b>'+(it.hours?fmt(it.hours)+' 小时':'—')+'</b></div>'+
-      '<div class="fact">五子棋<b>'+((gw||gl)?(gw+' 胜 : '+gl+' 胜'):'—')+'</b></div>'+
       '<div class="fact">西西输赢<b>'+((it.x!==undefined&&it.x!==null&&it.x!=='')?((it.x>0?'+':'')+fmt(it.x)+' 元'):'—')+'</b></div>'+
       '<div class="fact">咚咚输赢<b>'+((it.d!==undefined&&it.d!==null&&it.d!=='')?((it.d>0?'+':'')+fmt(it.d)+' 元'):'—')+'</b></div>';
     $('modal').classList.add('open');
@@ -1515,39 +1482,13 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     if(!it)return false;
     return (it.x!==undefined&&it.x!==null&&it.x!=='')||(it.d!==undefined&&it.d!==null&&it.d!=='');
   }
-  function hasGame(it){
-    if(!it)return false;
-    return (Number(it.gmW)||0)>0||(Number(it.gmL)||0)>0;
-  }
   function openLedgerDetail(mk,key){
-    const isGame=key==='gm'||key==='gmW'||key==='gmL';
     const p=mk.split('-'),label=p[0]+'年'+Number(p[1])+'月';
-    const keys=Object.keys(data).filter(k=>k.slice(0,7)===mk&&(isGame?hasGame(data[k]):hasMoney(data[k]))).sort();
+    const keys=Object.keys(data).filter(k=>k.slice(0,7)===mk&&hasMoney(data[k])).sort();
     const sign=n=>n===0?'0':(n>0?'+':'')+fmt(n);
     const cls=n=>n===0?'muted':(n>0?'win':'lose');
     const hi=k=>key===k?'hi':'';
-    $('ldFoot').textContent=isGame?'点任意一行查看当天日记 · 五子棋按天记录胜局':'点任意一行查看当天日记 · 金额单位：元，正数为赢、负数为输';
-    if(isGame){
-      let sumW=0,sumL=0;
-      keys.forEach(k=>{sumW+=Number(data[k].gmW)||0;sumL+=Number(data[k].gmL)||0});
-      $('ldTitle').textContent=label+' · 对局明细';
-      $('ldSub').textContent='共 '+keys.length+' 天有五子棋记录 · 点任意一行看当天日记';
-      $('ldSum').innerHTML=
-        '<div><span>西西胜</span><b>'+sumW+'</b></div>'+
-        '<div><span>咚咚胜</span><b>'+sumL+'</b></div>'+
-        '<div><span>总局数</span><b>'+(sumW+sumL)+'</b></div>'+
-        '<div><span>记录天数</span><b>'+keys.length+'</b></div>';
-      const gc=(n,c)=>'<td class="'+(n?'':'muted ')+hi(c)+'">'+(n||'—')+'</td>';
-      const body=keys.map(k=>{
-        const w=Number(data[k].gmW)||0,l=Number(data[k].gmL)||0;
-        return '<tr data-date="'+esc(k)+'"><td>'+k+'</td>'+gc(w,'gmW')+gc(l,'gmL')+gc(w+l,'gm')+'</tr>';
-      }).join('');
-      const foot=keys.length?'<tfoot><tr><td>小计</td>'+gc(sumW,'gmW')+gc(sumL,'gmL')+gc(sumW+sumL,'gm')+'</tr></tfoot>':'';
-      $('ldTable').innerHTML='<thead><tr><th>日期</th><th class="'+hi('gmW')+'">西西胜</th><th class="'+hi('gmL')+'">咚咚胜</th><th class="'+hi('gm')+'">对局</th></tr></thead><tbody>'+
-        (body||'<tr><td colspan="4" style="text-align:center;color:var(--faint)">当月没有对局记录</td></tr>')+'</tbody>'+foot;
-      $('ledgerDetail').classList.add('open');
-      return;
-    }
+    $('ldFoot').textContent='点任意一行查看当天日记 · 金额单位：元，正数为赢、负数为输';
     let sumX=0,sumD=0;
     keys.forEach(k=>{sumX+=Number(data[k].x)||0;sumD+=Number(data[k].d)||0});
     $('ldTitle').textContent=label+' · 输赢明细';
@@ -1598,7 +1539,6 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     editDate=k;const it=data[k]||{};
     $('editDate').textContent=k;$('fText').value=it.text||'';
     $('fHours').value=it.hours!=null?it.hours:'';$('fX').value=it.x!=null?it.x:'';$('fD').value=it.d!=null?it.d:'';
-    $('fGmW').value=it.gmW!=null?it.gmW:'';$('fGmL').value=it.gmL!=null?it.gmL:'';
     const bg=isMeet(it)?it.bg:'#ffffff';$('fBg').value=bg;$('fColor').value=/^#[0-9a-f]{6}$/i.test(bg)?bg:'#ffffff';
     renderBgSwatches();
     $('tagPicker').querySelectorAll('input').forEach(i=>i.checked=(it.tags||[]).indexOf(i.value)>-1);
@@ -1609,12 +1549,10 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     if(!admin||!editDate)return;
     const text=$('fText').value.trim(),rawBg=$('fBg').value.trim()||$('fColor').value,bg=isMeet({bg:rawBg})?rawBg:'';
     const h=$('fHours').value.trim(),x=$('fX').value.trim(),d=$('fD').value.trim();
-    const gw=$('fGmW').value.trim(),gl=$('fGmL').value.trim();
     const tags=[].slice.call($('tagPicker').querySelectorAll('input:checked')).map(i=>i.value);
     const o={text:text};if(bg)o.bg=bg;if(h!=='')o.hours=Number(h);if(x!=='')o.x=Number(x);if(d!=='')o.d=Number(d);
-    if(gw!=='')o.gmW=Math.max(0,Number(gw)||0);if(gl!=='')o.gmL=Math.max(0,Number(gl)||0);
     if(tags.length)o.tags=tags;
-    if(!text&&!bg&&h===''&&x===''&&d===''&&gw===''&&gl===''&&!tags.length)delete data[editDate];else data[editDate]=o;
+    if(!text&&!bg&&h===''&&x===''&&d===''&&!tags.length)delete data[editDate];else data[editDate]=o;
     render();closeEditor();
     if(gh.token){
       await pushNow(true);
