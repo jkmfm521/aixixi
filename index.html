@@ -230,57 +230,6 @@ html[data-theme="letter"] .masthead::before{background:linear-gradient(180deg,rg
   .rh-cell .rn{font-size:21px}
 }
 
-/* ---------- 娱乐 · 一起玩 ---------- */
-.fun{display:none;padding-top:16px}
-.fun.on{display:block}
-.fun-h{
-  font-family:var(--serif);font-size:15px;font-weight:400;color:var(--ink);
-  letter-spacing:.12em;margin:34px 0 16px;padding-bottom:9px;border-bottom:1px solid var(--line);
-}
-.fun-h:first-child{margin-top:6px}
-.fun-h small{font-family:var(--sans);font-size:11px;color:var(--faint);letter-spacing:.02em;margin-left:8px}
-.fun-card{
-  border:1px solid var(--line);border-radius:var(--radius);background:var(--card);
-  padding:26px 28px 22px;position:relative;overflow:hidden;
-}
-.fun-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--slate)}
-.fc-top{display:flex;gap:15px;align-items:center}
-.fun-icon{
-  width:54px;height:54px;border-radius:13px;background:var(--rose-wash);
-  display:grid;place-items:center;flex:none;
-}
-.fun-icon svg{width:38px;height:38px}
-.fun-title{font-family:var(--serif);font-size:19px;color:var(--ink);letter-spacing:.04em}
-.fun-sub{font-size:11px;color:var(--faint);margin-top:4px}
-.fun-desc{font-size:12px;color:var(--ink-soft);line-height:1.9;margin:16px 0}
-.fun-acts{display:flex;gap:8px;flex-wrap:wrap}
-.fun-acts a.btn{text-decoration:none;display:inline-block}
-.fun-score{
-  display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;
-  padding-top:18px;border-top:1px solid var(--line-soft);
-}
-.fun-score div{
-  flex:1;min-width:96px;background:var(--paper);border:1px solid var(--line-soft);
-  border-radius:10px;padding:10px 12px;
-}
-.fun-score span{display:block;font-size:10px;color:var(--faint);letter-spacing:.06em;margin-bottom:3px}
-.fun-score b{font-family:var(--serif);font-size:17px;font-weight:500;font-variant-numeric:tabular-nums}
-.fun-score b.win{color:var(--rose-deep)}
-.fun-score b.lose{color:var(--sage)}
-.fun-quick{
-  display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:16px;
-  font-size:11px;color:var(--faint);
-}
-.fun-quick .btn{padding:5px 12px}
-@media(max-width:600px){
-  .fun-card{padding:20px 18px 18px}
-  .fc-top{gap:12px}
-  .fun-icon{width:46px;height:46px}
-  .fun-icon svg{width:32px;height:32px}
-  .fun-title{font-size:17px}
-  .fun-score div{min-width:72px;padding:8px 9px}
-}
-
 /* ---------- 私密相册 · 原样加密 ---------- */
 .album{display:none;padding-top:16px}
 .album.on{display:block}
@@ -802,7 +751,6 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
       <button id="viewStream" class="on">日记</button>
       <button id="viewRecall">拾光</button>
       <button id="viewCal">日历</button>
-      <button id="viewFun">娱乐</button>
       <button id="viewAlbum">相册</button>
     </div>
     <button class="tool" id="adminBtn">管理</button>
@@ -822,38 +770,6 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     <div id="mstoneMoreWrap"></div>
     <h3 class="recall-h" id="rhythmTitle">这一年的节奏 <small>点一下，回到那个月</small></h3>
     <div class="rhythm" id="rhythm"></div>
-  </section>
-
-  <section class="fun" id="fun">
-    <h3 class="fun-h">娱乐时光 <small>玩累了，就下一盘棋</small></h3>
-    <div class="fun-card">
-      <div class="fc-top">
-        <div class="fun-icon" aria-hidden="true">
-          <svg viewBox="0 0 40 40" fill="none">
-            <rect x="4" y="4" width="32" height="32" rx="5" stroke="var(--slate)" stroke-width="1.6"/>
-            <path d="M12 4v32M20 4v32M28 4v32M4 12h32M4 20h32M4 28h32" stroke="var(--slate)" stroke-width="1" opacity=".5"/>
-            <circle cx="12" cy="12" r="4" fill="var(--ink)"/>
-            <circle cx="28" cy="28" r="4" fill="var(--card)" stroke="var(--ink)" stroke-width="1.6"/>
-          </svg>
-        </div>
-        <div>
-          <div class="fun-title">两人五子棋</div>
-          <div class="fun-sub">两人打开同一链接 · 进同一个房间就能隔空对下</div>
-        </div>
-      </div>
-      <p class="fun-desc">一人执黑、一人执白，手机和电脑都能一起玩；也可以在同一块屏幕上轮流点。五连即胜，支持悔棋与重开，不用登录。</p>
-      <div class="fun-acts">
-        <a class="btn primary" id="gomokuLink" href="https://duo-gomoku-85365.app.workbuddy.host/?sharecode=PJHD7KRP6C" target="_blank" rel="noopener">开始对局 ↗</a>
-        <button class="btn" id="copyGomoku">复制房间链接</button>
-      </div>
-      <div class="fun-score" id="funScore"></div>
-      <div class="fun-quick">
-        <span>快捷记一局（今天）：</span>
-        <button class="btn" data-gm="w">西西赢 +1</button>
-        <button class="btn" data-gm="l">咚咚赢 +1</button>
-        <button class="btn" id="gmDetailBtn">本月对局明细</button>
-      </div>
-    </div>
   </section>
 
   <section class="album" id="album">
@@ -1026,7 +942,6 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
   'use strict';
   const STORE_KEY='rili_enc_v1', LEGACY_KEY='rili_diary_v1', GH_KEY='rili_gh_v1', PENDING_KEY='rili_pending_v1', START='2026-02-24';
   const THEME_KEY='rili_theme_v1', TAG_KEY='rili_tags_v1', CONFIG_PATH='config.json';
-  const GOMOKU_URL='https://duo-gomoku-85365.app.workbuddy.host/?sharecode=PJHD7KRP6C';
   const GH_DEFAULT={repo:'jkmfm521/aixixi',branch:'main',path:'data.json',token:''};
   const DEFAULT_TAGS={
     kiss:{label:'亲亲',color:'#8faa94'}, love:{label:'爱爱',color:'#b5838d'},
@@ -1052,7 +967,7 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
   const WEEK=['周日','周一','周二','周三','周四','周五','周六'];
   let data={}, admin=false, year, month, view='stream', filterTag='all', search='', editDate='';
   let gh=Object.assign({},GH_DEFAULT), ghSha='', configSha='', syncing=false, pending=false;
-  let cryptoKey=null, unlocked=false, encPkg=null, secret='', pendingGame='';
+  let cryptoKey=null, unlocked=false, encPkg=null, secret='';
   const $=id=>document.getElementById(id);
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num=n=>Math.round(n*10)/10;
@@ -1506,7 +1421,7 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     }
   }
   function renderOverview(){
-    const s=stats();renderLedger();renderTrend();renderBar();renderFun();
+    const s=stats();renderLedger();renderTrend();renderBar();
     const keys=Object.keys(data).sort();
     $('dayN').textContent=keys.length?dayNo(keys[keys.length-1]):0;
     $('overview').innerHTML=
@@ -1565,14 +1480,6 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     }
     const cal=$('calendar');cal.innerHTML='';cal.appendChild(frag);
   }
-  function renderFun(){
-    const s=stats(),mk=year+'-'+pad(month+1),m=s.byMonth[mk]||{};
-    $('funScore').innerHTML=
-      '<div><span>'+Number(mk.slice(5))+'月对局</span><b>'+(m.gm||0)+' 局</b></div>'+
-      '<div><span>西西胜</span><b class="win">'+(m.gmW||0)+'</b></div>'+
-      '<div><span>咚咚胜</span><b class="lose">'+(m.gmL||0)+'</b></div>'+
-      '<div><span>累计对局</span><b>'+s.gm+' 局</b></div>';
-  }
   function todayKey(){const n=new Date();return n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate())}
   async function recordGame(who,k){
     if(!admin||!unlocked)return;
@@ -1589,7 +1496,7 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
   }
   function render(){
     renderOverview();$('monthLabel').textContent=year+'年'+(month+1)+'月';
-    if(view==='stream')renderStream();else if(view==='recall')renderRecall();else if(view==='fun')renderFun();else if(view==='album'){}else renderCalendar();
+    if(view==='stream')renderStream();else if(view==='recall')renderRecall();else if(view==='album'){}else renderCalendar();
   }
 
   function openDetail(k){
@@ -2186,11 +2093,9 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     $('viewStream').classList.toggle('on',v==='stream');
     $('viewRecall').classList.toggle('on',v==='recall');
     $('viewCal').classList.toggle('on',v==='cal');
-    $('viewFun').classList.toggle('on',v==='fun');
     $('viewAlbum').classList.toggle('on',v==='album');
     $('stream').style.display=v==='stream'?'':'none';
     $('recall').classList.toggle('on',v==='recall');
-    $('fun').classList.toggle('on',v==='fun');
     $('album').classList.toggle('on',v==='album');
     $('calWrap').style.display=v==='cal'?'block':'none';
     render();
@@ -2242,12 +2147,6 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     loadGH();loadTags();
     let theme='warm';try{theme=localStorage.getItem(THEME_KEY)||'warm'}catch(e){}
     applyTheme(theme);
-    try{
-      const q=new URLSearchParams(location.search).get('gm');
-      if(q==='w'||q==='x'||q==='西西')pendingGame='w';
-      else if(q==='l'||q==='d'||q==='咚咚')pendingGame='l';
-      if(pendingGame)history.replaceState(null,'',location.pathname+location.hash);
-    }catch(e){}
     $('unlockBtn').addEventListener('click',doUnlock);
     $('unlockPwd').addEventListener('keydown',e=>{if(e.key==='Enter')doUnlock()});
     setTimeout(()=>{try{$('unlockPwd').focus()}catch(e){}},80);
@@ -2267,7 +2166,6 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     $('viewStream').addEventListener('click',()=>setView('stream'));
     $('viewRecall').addEventListener('click',()=>setView('recall'));
     $('viewCal').addEventListener('click',()=>setView('cal'));
-    $('viewFun').addEventListener('click',()=>setView('fun'));
     $('viewAlbum').addEventListener('click',async()=>{setView('album');if(!albumPwd)await albumGate()});
     $('albumGateBtn').addEventListener('click',albumSubmit);
     $('albumPwdInput').addEventListener('keydown',e=>{if(e.key==='Enter')albumSubmit()});
@@ -2378,16 +2276,7 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
         render();closeEditor();toast('已恢复初始');syncFromCloud(true);
       }catch(e){toast('恢复失败：'+e.message)}
     });
-    $('copyGomoku').addEventListener('click',async()=>{
-      try{await navigator.clipboard.writeText(GOMOKU_URL);toast('五子棋房间链接已复制')}
-      catch(e){prompt('复制这个链接发给对方：',GOMOKU_URL)}
-    });
-    $('fun').addEventListener('click',async e=>{
-      const b=e.target.closest('button[data-gm]');
-      if(b){await recordGame(b.dataset.gm);return}
-      if(e.target.closest('#gmDetailBtn'))openLedgerDetail(year+'-'+pad(month+1),'gm');
-    });
-    syncFromCloud(true).then(()=>{if(pendingGame){const g=pendingGame;pendingGame='';setView('fun');recordGame(g)}}).catch(()=>{});
+    syncFromCloud(true).catch(()=>{});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
