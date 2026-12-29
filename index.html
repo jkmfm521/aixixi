@@ -622,7 +622,11 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
 .unlock button:hover{opacity:.88}
 .unlock button:disabled{opacity:.5;cursor:wait}
 .unlock-err{min-height:20px;margin-top:12px;font-size:11px;color:var(--rose-deep)}
-.unlock-foot{margin-top:22px;font-size:11px;color:var(--faint);line-height:1.8}
+.remember-line{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:10px;font-size:11px;color:var(--ink-soft);cursor:pointer;user-select:none}
+.remember-line input{width:14px;height:14px;accent-color:var(--rose-deep);cursor:pointer;margin:0}
+.clear-saved{display:block;margin:10px auto 0;padding:4px 10px;border:none;background:none;color:var(--faint);font-size:11px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.clear-saved:hover{color:var(--rose-deep)}
+.unlock-foot{margin-top:18px;font-size:11px;color:var(--faint);line-height:1.8}
 
 @keyframes rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
@@ -917,6 +921,7 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     <p class="gh-tip">Token 需要仓库写入权限（repo）。它只存在你这台设备的浏览器里，不会写进网页源代码。留空则只能本机查看、不能写入云端。</p>
   </div>
   <div class="auth-actions"><button class="btn primary" id="authOk">进入</button><button class="btn" id="authCancel">取消</button></div>
+  <div style="text-align:center;margin-top:12px"><button type="button" class="clear-saved" id="clearSavedAuth" style="margin:0">清空本机保存的密码并重新锁定</button></div>
 </div></div>
 
 <div class="unlock" id="unlock"><div class="unlock-box">
@@ -926,6 +931,8 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
   <input type="password" id="unlockPwd" placeholder="密码" autocomplete="off" autofocus>
   <button id="unlockBtn">翻 开</button>
   <div class="unlock-err" id="unlockErr"></div>
+  <label class="remember-line"><input type="checkbox" id="rememberPwd"> 记住本机密码（不存明文，下次免输）</label>
+  <button type="button" class="clear-saved" id="clearSavedGate">清空已保存的密码</button>
   <div class="unlock-foot">日记内容已加密存储<br>密码只用于本机解密，不会上传</div>
 </div></div>
 
@@ -988,6 +995,45 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
     const key=await deriveKey(pwd,toB64(salt));
     const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,TE.encode(JSON.stringify(obj)));
     return {v:1,alg:'AES-GCM',iter:120000,salt:toB64(salt),iv:toB64(iv),ct:toB64(ct)};
+  }
+  /* ---------- 本机密码保险库：IndexedDB 存不可导出设备密钥 + 加密后的密码 ---------- */
+  const VAULT_DB='rili_vault_v1',VAULT_STORE='kv',REMEMBER_KEY='rili_remember_v1',VAULT_PWD='diaryPwd';
+  let vaultDb=null;
+  function vaultOpen(){
+    if(vaultDb)return Promise.resolve(vaultDb);
+    return new Promise((res,rej)=>{
+      if(!window.indexedDB){rej(Error('当前浏览器不支持本地安全存储'));return}
+      const r=indexedDB.open(VAULT_DB,1);
+      r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(VAULT_STORE))r.result.createObjectStore(VAULT_STORE)};
+      r.onsuccess=()=>{vaultDb=r.result;res(vaultDb)};
+      r.onerror=()=>rej(r.error||Error('打开本地保险库失败'));
+    });
+  }
+  function vaultOp(mode,fn){
+    return vaultOpen().then(db=>new Promise((res,rej)=>{
+      const tx=db.transaction(VAULT_STORE,mode),r=fn(tx.objectStore(VAULT_STORE));
+      r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+    }));
+  }
+  const vaultGet=k=>vaultOp('readonly',s=>s.get(k));
+  const vaultSet=(k,v)=>vaultOp('readwrite',s=>s.put(v,k));
+  const vaultDel=k=>vaultOp('readwrite',s=>s.delete(k));
+  async function vaultSavePwd(pwd){
+    let k=await vaultGet('deviceKey');
+    if(!k){k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);await vaultSet('deviceKey',k)}
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,TE.encode(pwd)));
+    await vaultSet(VAULT_PWD,{iv:toB64(iv),ct:toB64(ct)});
+  }
+  async function vaultLoadPwd(){
+    const k=await vaultGet('deviceKey'),box=await vaultGet(VAULT_PWD);
+    if(!k||!box||!box.iv||!box.ct)return null;
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:fromB64(box.iv)},k,fromB64(box.ct));
+    return TD.decode(plain);
+  }
+  async function vaultClearPwd(){
+    await vaultDel(VAULT_PWD);await vaultDel('deviceKey');
+    try{localStorage.removeItem(REMEMBER_KEY)}catch(e){}
   }
   function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200)}
   function safeText(s){let x=esc(s);x=x.replace(/(https?:\/\/[^<\s]+\.(?:png|jpe?g|gif|webp))/gi,'<img src="$1" alt="图片" loading="lazy">');x=x.replace(/(data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+)/gi,'<img src="$1" alt="图片" loading="lazy">');return x.replace(/\n/g,'<br>')}
@@ -2072,7 +2118,14 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
       savePkg(used);
       const cryptoOk=await crypto.subtle.encrypt({name:'AES-GCM',iv:crypto.getRandomValues(new Uint8Array(12))},await deriveKey(pwd,used.salt),TE.encode('ok')).then(()=>true).catch(()=>false);
       cryptoKey=cryptoOk?true:null;
+      if($('rememberPwd').checked){
+        try{await vaultSavePwd(pwd);localStorage.setItem(REMEMBER_KEY,'1')}
+        catch(e){toast('记住密码失败：当前浏览器不允许本地安全存储')}
+      }else{
+        await vaultClearPwd().catch(()=>{});
+      }
       unlocked=true;admin=true;
+      $('unlockPwd').value='';
       $('unlock').style.display='none';
       boot();
     }catch(e){
@@ -2081,13 +2134,37 @@ html[data-theme="letter"] .unlock::before{background:linear-gradient(180deg,rgba
       btn.disabled=false;btn.textContent='翻 开';
     }
   }
+  async function clearSavedPwd(){
+    await vaultClearPwd().catch(()=>{});
+    $('rememberPwd').checked=false;
+    if(unlocked){
+      unlocked=false;admin=false;secret='';cryptoKey=null;data={};encPkg=null;
+      albumLock();
+      $('adminBtn').classList.remove('on');$('adminBtn').textContent='管理';$('adminTools').classList.remove('show');
+      $('auth').classList.remove('open');
+      $('unlock').style.display='';$('unlockPwd').value='';$('unlockErr').textContent='';
+      setTimeout(()=>{try{$('unlockPwd').focus()}catch(e){}},60);
+    }
+    toast('已清空本机保存的密码，需要重新输入');
+  }
   function init(){
     loadGH();loadTags();
     let theme='warm';try{theme=localStorage.getItem(THEME_KEY)||'warm'}catch(e){}
     applyTheme(theme);
     $('unlockBtn').addEventListener('click',doUnlock);
     $('unlockPwd').addEventListener('keydown',e=>{if(e.key==='Enter')doUnlock()});
-    setTimeout(()=>{try{$('unlockPwd').focus()}catch(e){}},80);
+    $('clearSavedGate').addEventListener('click',clearSavedPwd);
+    $('clearSavedAuth').addEventListener('click',clearSavedPwd);
+    let remember=false;try{remember=localStorage.getItem(REMEMBER_KEY)==='1'}catch(e){}
+    $('rememberPwd').checked=remember;
+    if(remember){
+      vaultLoadPwd().then(async p=>{
+        if(p){$('unlockPwd').value=p;await doUnlock();if(!unlocked)await vaultClearPwd().catch(()=>{})}
+        else vaultClearPwd().catch(()=>{});
+      }).catch(()=>{});
+    }else{
+      setTimeout(()=>{try{$('unlockPwd').focus()}catch(e){}},80);
+    }
   }
   function boot(){
     $('adminBtn').classList.add('on');$('adminBtn').textContent='管理中';$('adminTools').classList.add('show');
